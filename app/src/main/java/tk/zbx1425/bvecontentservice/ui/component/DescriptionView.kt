@@ -28,6 +28,7 @@ import android.widget.FrameLayout
 import android.widget.TextView
 import okhttp3.Credentials
 import tk.zbx1425.bvecontentservice.ApplicationContext
+import tk.zbx1425.bvecontentservice.BuildConfig
 import tk.zbx1425.bvecontentservice.R
 import tk.zbx1425.bvecontentservice.api.HttpHelper
 import tk.zbx1425.bvecontentservice.api.model.AuthorMetadata
@@ -63,12 +64,13 @@ class DescriptionView(context: Context) : FrameLayout(context) {
         )
         this.addView(textDescription)
         if (getPreference("useWebView", true)) {
-            if (url.toLowerCase(Locale.US).startsWith("http://") ||
-                url.toLowerCase(Locale.US).startsWith("https://")
+            if (url.lowercase(Locale.US).startsWith("http://") ||
+                url.lowercase(Locale.US).startsWith("https://")
             ) {
                 val webView = AutoSizeWebView(context)
                 webView.visibility = View.GONE
                 webView.settings.javaScriptEnabled = getPreference("enableJavascript", true)
+                webView.settings.userAgentString = HttpHelper.deviceUA
                 if (webView.settings.javaScriptEnabled) {
                     webView.isVerticalScrollBarEnabled = false
                     webView.isVerticalFadingEdgeEnabled = false
@@ -82,15 +84,19 @@ class DescriptionView(context: Context) : FrameLayout(context) {
                     try {
                         //Fetch the response manually to bypass https limitation
                         val response = HttpHelper.getSourceClient(source).newCall(HttpHelper.getBasicBuilder(url).build()).execute()
+                        val contentType = response.header("Content-Type")
+                        val contentEncoding = response.header("Content-Encoding")
+                        val responseStr = response.body?.string() ?: ""
+                        response.close()
                         (context as Activity).runOnUiThread {
                             this.addView(webView)
                             webView.loadDataWithBaseURL(
                                 url,
-                                response.body()?.string(),
-                                response.header("Content-Type")?.substringBefore(";")
+                                responseStr,
+                                contentType?.substringBefore(";")
                                     ?: ApplicationContext.context.contentResolver.getType(Uri.parse(url)) ?: "text/html",
-                                response.header("Content-Type")?.substringAfter("charset=", "")?.nullify()?.trim()
-                                    ?: response.header("Content-Encoding") ?: "utf-8",
+                                contentType?.substringAfter("charset=", "")?.nullify()?.trim()
+                                    ?: contentEncoding ?: "utf-8",
                                 null
                             )
                             webView.visibility = View.VISIBLE
@@ -139,7 +145,8 @@ class DescriptionView(context: Context) : FrameLayout(context) {
                     connection.setRequestProperty("Referer", HttpHelper.REFERER)
                     connection.setRequestProperty("X-BCS-UUID", Identification.deviceID)
                     connection.setRequestProperty("X-BCS-CHECKSUM", Identification.getDateChecksum())
-                    drawable = Drawable.createFromStream(connection.inputStream, "")
+                    connection.setRequestProperty("X-BCS-VERSION", BuildConfig.VERSION_NAME)
+                    drawable = Drawable.createFromStream(connection.inputStream, "")!!
                     drawable.setBounds(
                         0, 0, drawable.intrinsicWidth, drawable
                             .intrinsicHeight
@@ -151,8 +158,8 @@ class DescriptionView(context: Context) : FrameLayout(context) {
                     null
                 }
             }
-            if (url.toLowerCase(Locale.US).startsWith("http://") ||
-                url.toLowerCase(Locale.US).startsWith("https://")
+            if (url.lowercase(Locale.US).startsWith("http://") ||
+                url.lowercase(Locale.US).startsWith("https://")
             ) {
                 textDescription.text = resources.getText(R.string.info_fetch_text)
                 hThread {
@@ -160,7 +167,7 @@ class DescriptionView(context: Context) : FrameLayout(context) {
                         val result =
                             HttpHelper.fetchString(source, url)
                         val spanned =
-                            if (url.trim().toLowerCase(Locale.US).endsWith(".txt")) {
+                            if (url.trim().lowercase(Locale.US).endsWith(".txt")) {
                                 result
                             } else {
                                 if (Build.VERSION.SDK_INT > 24) {

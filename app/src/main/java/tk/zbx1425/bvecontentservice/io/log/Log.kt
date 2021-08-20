@@ -17,6 +17,7 @@ package tk.zbx1425.bvecontentservice.io.log
 
 import android.text.TextUtils
 import org.apache.log4j.Logger
+import java.io.File
 
 object Log {
     var isConfigured: Boolean = false
@@ -82,6 +83,9 @@ object Log {
         if (!isConfigured) {
             L4jConfig.configure()
             isConfigured = true
+
+            i("BCSStartup", "")
+            i("BCSStartup", "Logger configured")
         }
         val logger: Logger
         if (TextUtils.isEmpty(tag)) {
@@ -90,5 +94,9 @@ object Log {
             logger = Logger.getLogger(tag)
         }
         return logger
+    }
+
+    fun getLogString() : String {
+        return File(L4jConfig.logFile).readText()
     }
 }

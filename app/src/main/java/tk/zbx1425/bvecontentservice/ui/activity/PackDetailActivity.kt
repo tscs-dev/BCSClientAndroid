@@ -31,25 +31,28 @@ import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.appbar.AppBarLayout
-import kotlinx.android.synthetic.main.activity_pack_detail.*
-import tk.zbx1425.bvecontentservice.ApplicationContext
-import tk.zbx1425.bvecontentservice.R
+import tk.zbx1425.bvecontentservice.*
 import tk.zbx1425.bvecontentservice.api.HttpHelper
 import tk.zbx1425.bvecontentservice.api.model.PackageMetadata
-import tk.zbx1425.bvecontentservice.getPreference
+import tk.zbx1425.bvecontentservice.databinding.ActivityPackDetailBinding
 import tk.zbx1425.bvecontentservice.io.PackListManager
 import tk.zbx1425.bvecontentservice.io.PackLocalManager
+import tk.zbx1425.bvecontentservice.io.hThread
 import tk.zbx1425.bvecontentservice.io.log.Log
 import tk.zbx1425.bvecontentservice.io.network.ImageLoader
 import tk.zbx1425.bvecontentservice.io.network.PackDownloadManager
 import tk.zbx1425.bvecontentservice.io.network.UGCManager
-import tk.zbx1425.bvecontentservice.replaceView
+import tk.zbx1425.bvecontentservice.io.network.telemetry.PackageRemoveTelemetryEvent
 import tk.zbx1425.bvecontentservice.ui.component.DescriptionView
 import tk.zbx1425.bvecontentservice.ui.component.MetadataView
+import java.util.*
 import kotlin.math.abs
 
 
 class PackDetailActivity : AppCompatActivity() {
+
+    lateinit var binding: ActivityPackDetailBinding
+    lateinit var progressAnimator: ObjectAnimator
 
     var isDownloadBtnShown: Boolean = false
     lateinit var metadata: PackageMetadata
@@ -59,19 +62,24 @@ class PackDetailActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_pack_detail)
-        setSupportActionBar(toolbar)
+        binding = ActivityPackDetailBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+        setSupportActionBar(binding.toolbar)
         supportActionBar!!.setDisplayHomeAsUpEnabled(true)
-        //region Uninteresting silly one-by-one content setting, fucking ungraceful
+        //region Uninteresting silly one-by-one content setting, ungraceful
+        if (intent.getSerializableExtra("metadata") == null) {
+            finish()
+            return
+        }
         metadata = intent.getSerializableExtra("metadata") as PackageMetadata
-        toolbar_layout.title = metadata.Name
-        textPackName.text = metadata.Name
-        textPackName.setTextSize(
+        binding.toolbarLayout.title = metadata.Name
+        binding.textPackName.text = metadata.Name
+        /* textPackName.setTextSize(
             TypedValue.COMPLEX_UNIT_SP,
             0.24F * getPreference("fontSize", 100)
-        )
+        ) */
 
-        app_bar.addOnOffsetChangedListener(object : AppBarLayout.OnOffsetChangedListener {
+        binding.appBar.addOnOffsetChangedListener(object : AppBarLayout.OnOffsetChangedListener {
             override fun onOffsetChanged(appBarLayout: AppBarLayout, verticalOffset: Int) {
                 if (abs(verticalOffset) >= appBarLayout.totalScrollRange) {
                     if (!isDownloadBtnShown) {
@@ -84,11 +92,15 @@ class PackDetailActivity : AppCompatActivity() {
                 }
             }
         })
-        PackDownloadManager.setHandler(metadata, { updateUI() }, { bytesDownloaded: Long, bytesTotal: Long ->
+        progressAnimator = ObjectAnimator.ofInt(binding.downloadProgress, "progress", 0)
+        PackDownloadManager.setHandler(metadata, {
+            updateUI()
+            if (it) runOnUiThread { PackListManager.populate() }
+        }, { bytesDownloaded: Long, bytesTotal: Long ->
             if (!this.isFinishing) runOnUiThread {
                 if (bytesDownloaded == lastProgressByte) return@runOnUiThread
                 if (lastProgressTime > 0) {
-                    downloadSpeed.text = String.format(
+                    binding.downloadSpeed.text = String.format(
                         "%s/s",
                         android.text.format.Formatter.formatShortFileSize(
                             this@PackDetailActivity,
@@ -96,17 +108,19 @@ class PackDetailActivity : AppCompatActivity() {
                         )
                     )
                 } else {
-                    downloadSpeed.text = "..."
+                    binding.downloadSpeed.text = "..."
                 }
                 lastProgressTime = System.currentTimeMillis()
                 lastProgressByte = bytesDownloaded
-                val animation = ObjectAnimator.ofInt(
-                    downloadProgress, "progress",
-                    (bytesDownloaded * 100 / bytesTotal).toInt()
-                )
-                animation.duration = 200
-                animation.interpolator = DecelerateInterpolator()
-                animation.start()
+                progressAnimator.setIntValues(if (bytesTotal > 0) {
+                    (bytesDownloaded * 1000 / bytesTotal).toInt()
+                } else {
+                    0
+                })
+                progressAnimator.duration = 4000
+                progressAnimator.interpolator = DecelerateInterpolator()
+                progressAnimator.cancel()
+                progressAnimator.start()
             }
         })
         updateUI()
@@ -117,59 +131,109 @@ class PackDetailActivity : AppCompatActivity() {
                 startActivity(intent)
             }
         })
-        packMetadataPlaceholder.replaceView(packMetadataView)
-        sourceMetadataPlaceholder.replaceView(MetadataView(this, metadata.Source))
-        indexMetadataPlaceholder.replaceView(MetadataView(this, metadata.Source.Index))
-        appMetadataPlaceholder.replaceView((MetadataView(this)))
-        noticePlaceholder.replaceView(DescriptionView(this, metadata.DevSpec))
-        descriptionPlaceholder.replaceView(DescriptionView(this, metadata))
-        ImageLoader.setPackImageAsync(thumbnailView, metadata, false)
-        Thread {
-            try {
-                val url = UGCManager.getURL(metadata, "query") ?: return@Thread
-                val response = HttpHelper.fetchObject(url) ?: return@Thread
-                val viewCount = response.getString("VIEW")
-                val downloadCount = response.getString("DOWNLOAD")
-                runOnUiThread {
-                    textUGCView.text = viewCount
-                    textUGCDownload.text = downloadCount
-                    UGCLayout.visibility = View.VISIBLE
-                }
-            } catch (ex: Exception) {/*Pretty normal for the network to fail, isn't it?*/
-            }
-        }.start()
+        binding.packMetadataPlaceholder.replaceView(packMetadataView)
+        binding.sourceMetadataPlaceholder.replaceView(MetadataView(this, metadata.Source))
+        //indexMetadataPlaceholder.replaceView(MetadataView(this, metadata.Source.Index))
+        //binding.appMetadataPlaceholder.replaceView((MetadataView(this)))
+        binding.noticePlaceholder.replaceView(DescriptionView(this, metadata.DevSpec))
+        ImageLoader.setPackImageAsync(binding.thumbnailView, metadata, false)
 
-        fab.setOnClickListener { onButtonClick() }
-        downloadButton.setOnClickListener { onButtonClick() }
-        if (UGCManager.getActiveUGCServer() == null) {
-            ugcButton.visibility = View.GONE
+        val description = if (metadata.IsLocalNotIndexed) {
+            if (metadata.IsFromChangeTrain) {
+                resources.getString(R.string.text_package_switch_train)
+            } else if (metadata.SourceChoose) {
+                resources.getString(R.string.text_package_bcs_install)
+            } else {
+                resources.getString(R.string.text_package_self_install)
+            }
+        } else {
+            metadata.Description
         }
-        UGCManager.runActionAsync(metadata, "view")
-        ugcButton.setOnClickListener {
-            val intent = Intent(this as Context, UGCActivity::class.java)
+        binding.descriptionPlaceholder.replaceView(DescriptionView(this, description, metadata.Source))
+
+        if (metadata.IsLocalNotIndexed) {
+            binding.ugcButton.visibility = View.GONE
+            binding.layoutSourceInfo.visibility = View.GONE
+        } else {
+            Thread {
+                try {
+                    val url = UGCManager.getURL(metadata, "query") ?: return@Thread
+                    val response = HttpHelper.fetchObject(url) ?: return@Thread
+                    val viewCount = response.getString("VIEW")
+                    val downloadCount = response.getString("DOWNLOAD")
+                    runOnUiThread {
+                        binding.textUGCView.text = viewCount
+                        binding.textUGCDownload.text = downloadCount
+                        binding.UGCLayout.visibility = View.VISIBLE
+                    }
+                } catch (ex: Exception) {/*Pretty normal for the network to fail, isn't it?*/
+                }
+            }.start()
+
+            UGCManager.runActionAsync(metadata, "view")
+            if (UGCManager.getActiveUGCServer() == null) {
+                binding.ugcButton.visibility = View.GONE
+            }
+            binding.ugcButton.setOnClickListener {
+                val intent = Intent(this as Context, UGCActivity::class.java)
+                intent.putExtra("metadata", metadata)
+                startActivity(intent)
+            }
+        }
+
+        binding.fab.setOnClickListener { onButtonClick() }
+        binding.downloadButton.setOnClickListener { onButtonClick() }
+        binding.switchTrainButton.setOnClickListener {
+            val intent = Intent(this as Context, SwitchTrainActivity::class.java)
             intent.putExtra("metadata", metadata)
             startActivity(intent)
         }
     }
 
     override fun onDestroy() {
-        PackDownloadManager.setHandler(metadata, null, null)
-        Log.i("BCSUi", "Activity Destroyed")
+        if (::metadata.isInitialized) {
+            PackDownloadManager.setHandler(metadata, null, null)
+        }
+        Log.d("BCSUI", "Activity Destroyed")
         super.onDestroy()
     }
 
     private fun onButtonClick() {
+        if (metadata.IsLocalNotIndexed) {
+            val dlgAlert = AlertDialog.Builder(this)
+            dlgAlert.setNegativeButton(android.R.string.no, null)
+            dlgAlert.setCancelable(true)
+            dlgAlert.setTitle(R.string.app_name)
+            dlgAlert.setMessage(
+                String.format(
+                    resources.getString(R.string.alert_remove),
+                    metadata.Name
+                )
+            )
+            dlgAlert.setPositiveButton(android.R.string.yes) { _: DialogInterface, i: Int ->
+                if (i == DialogInterface.BUTTON_POSITIVE) {
+                    PackLocalManager.removeLocalPacks(metadata.File_REL)
+                    PackageRemoveTelemetryEvent(metadata.VSID).send()
+                    PackListManager.populate()
+                    finish()
+                }
+            }
+            dlgAlert.create().show()
+            return
+        }
+
         Log.i("BCSUi", "startDownload called")
         val dlgAlert = AlertDialog.Builder(this)
         dlgAlert.setNegativeButton(android.R.string.no, null)
         dlgAlert.setCancelable(true)
         dlgAlert.setTitle(R.string.app_name)
         updateUI()
-        if (PackLocalManager.isInstalled(metadata) && !metadata.UpdateAvailable) {
+        if (PackLocalManager.hasLocalFile(metadata) && !metadata.IsUpdateAvailable) {
             dlgAlert.setMessage(String.format(resources.getString(R.string.alert_remove), metadata.Name))
             dlgAlert.setPositiveButton(android.R.string.yes) { _: DialogInterface, i: Int ->
                 if (i == DialogInterface.BUTTON_POSITIVE) {
                     PackLocalManager.removeLocalPacks(metadata.ID)
+                    PackageRemoveTelemetryEvent(metadata.VSID).send()
                     PackListManager.populate()
                     finish()
                 }
@@ -181,7 +245,7 @@ class PackDetailActivity : AppCompatActivity() {
                 if (i == DialogInterface.BUTTON_POSITIVE) {
                     PackDownloadManager.abortDownload(metadata)
                     Toast.makeText(
-                        this, String.format(resources.getString(R.string.info_download_aborted), metadata.VSID),
+                        ApplicationContext.context, String.format(resources.getString(R.string.info_download_aborted), metadata.VSID),
                         Toast.LENGTH_SHORT
                     ).show()
                     updateUI()
@@ -189,7 +253,8 @@ class PackDetailActivity : AppCompatActivity() {
             }
             dlgAlert.create().show()
         } else {
-            if (metadata.AutoOpen || metadata.NoFile || metadata.GuidedDownload) {
+            val sourceChoose : Boolean = metadata.SourceChoose && getPreference("chooseSource", true)
+            if (metadata.AutoOpen || metadata.NoFile || metadata.GuidedDownload || sourceChoose) {
                 if (metadata.NoFile) UGCManager.runActionAsync(metadata, "download")
                 val intent = Intent(this as Context, ForceViewActivity::class.java)
                 intent.putExtra("metadata", metadata)
@@ -202,13 +267,32 @@ class PackDetailActivity : AppCompatActivity() {
 
     private fun startDownload(url: String, referer: String? = null, cookie: String? = null) {
         UGCManager.runActionAsync(metadata, "download")
-        if (metadata.UpdateAvailable) PackLocalManager.removeLocalPacks(metadata.ID)
+        if (metadata.DevSpec.Throttle < 0) {
+            binding.downloadProgress.secondaryProgress = 0
+            binding.downloadButton.text = resources.getString(R.string.text_downloading)
+            hThread {
+                Thread.sleep(Random().nextInt(5000) + 5000L)
+                runOnUiThread {
+                    Toast.makeText(
+                        ApplicationContext.context, String.format(
+                            resources.getText(R.string.info_download_failed).toString(),
+                            metadata.VSID, 1514
+                        ), Toast.LENGTH_SHORT
+                    ).show()
+                    updateUI()
+                }
+            }.start()
+            return
+        }
+        if (metadata.IsUpdateAvailable) PackLocalManager.removeLocalPacks(metadata.ID)
         if (PackDownloadManager.startDownload(metadata, url, referer, cookie)) {
             setResult(Activity.RESULT_OK, null)
+            lastProgressByte = 0L
+            lastProgressTime = 0L
             updateUI()
         } else {
             Toast.makeText(
-                this as Context, ApplicationContext.context.resources.getString(
+                ApplicationContext.context, ApplicationContext.context.resources.getString(
                     R.string.info_download_start_failed
                 ), Toast.LENGTH_SHORT
             ).show()
@@ -228,19 +312,19 @@ class PackDetailActivity : AppCompatActivity() {
     private fun updateUI() {
         Log.i("BCSUI", "PackDetail UI Updating")
         runOnUiThread {
-            downloadButton.text =
+            binding.downloadButton.text =
                 if (PackDownloadManager.isDownloading(metadata)) {
-                    downloadProgress.secondaryProgress = 0
+                    binding.downloadProgress.secondaryProgress = 0
                     resources.getString(R.string.text_downloading)
-                } else if (PackLocalManager.isInstalled(metadata)) {
-                    downloadProgress.secondaryProgress = 100
+                } else if (PackLocalManager.hasLocalFile(metadata)) {
+                    binding.downloadProgress.secondaryProgress = 1000
                     resources.getString(R.string.text_remove)
                 } else {
-                    downloadProgress.secondaryProgress = 0
+                    binding.downloadProgress.secondaryProgress = 0
                     if (metadata.NoFile) {
                         resources.getString(R.string.text_goto_download)
                     } else {
-                        if (metadata.UpdateAvailable) {
+                        if (metadata.IsUpdateAvailable) {
                             String.format(
                                 resources.getString(R.string.text_update),
                                 metadata.FileSize
@@ -254,17 +338,19 @@ class PackDetailActivity : AppCompatActivity() {
                     }
                 }
             if (!PackDownloadManager.isDownloading(metadata)) {
-                downloadButton.gravity = Gravity.CENTER
-                downloadSpeed.visibility = View.GONE
-                downloadProgress.clearAnimation()
-                downloadProgress.progress = 0
-                val animation = ObjectAnimator.ofInt(downloadProgress, "progress", 0)
-                animation.duration = 200
-                animation.interpolator = DecelerateInterpolator()
-                animation.start()
+                binding.downloadButton.gravity = Gravity.CENTER
+                binding.downloadSpeed.visibility = View.GONE
+                binding.downloadProgress.clearAnimation()
+                progressAnimator.cancel()
+                binding.downloadProgress.progress = 0
             } else {
-                downloadButton.gravity = Gravity.CENTER_VERTICAL or Gravity.START
-                downloadSpeed.visibility = View.VISIBLE
+                binding.downloadButton.gravity = Gravity.CENTER_VERTICAL or Gravity.START
+                binding.downloadSpeed.visibility = View.VISIBLE
+            }
+            if (PackLocalManager.hasLocalFile(metadata) && !metadata.IsFromChangeTrain && isInternetAvailable(this)) {
+                binding.switchTrainButton.visibility = View.VISIBLE
+            } else {
+                binding.switchTrainButton.visibility = View.GONE
             }
         }
     }

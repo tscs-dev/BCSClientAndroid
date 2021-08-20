@@ -15,13 +15,11 @@
 
 package tk.zbx1425.bvecontentservice.ui.component
 
-import android.content.Context
 import android.os.Bundle
 import android.widget.Toast
 import androidx.preference.*
 import tk.zbx1425.bvecontentservice.ApplicationContext
 import tk.zbx1425.bvecontentservice.R
-import tk.zbx1425.bvecontentservice.api.MetadataManager
 import tk.zbx1425.bvecontentservice.io.PackListManager
 import tk.zbx1425.bvecontentservice.io.PackLocalManager
 import tk.zbx1425.bvecontentservice.io.log.L4jConfig
@@ -32,15 +30,14 @@ class SettingFragment : PreferenceFragmentCompat() {
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         addPreferencesFromResource(R.xml.preferences)
-        val listUGCSource = findPreference("listUGCSource") as ListPreference
-        val popularitySort = findPreference("popSort") as SwitchPreference
-        val cacheSizeLimit: EditTextPreference = findPreference("cacheSize") as EditTextPreference
+        val popularitySort = findPreference<SwitchPreference>("popSort")!!
+        val cacheSizeLimit = findPreference<EditTextPreference>("cacheSize")!!
         cacheSizeLimit.setOnPreferenceChangeListener { _: Preference, any: Any ->
             if (any.toString() != "" && any.toString().matches(Regex("\\d*"))) {
                 true
             } else {
                 Toast.makeText(
-                    activity as Context, String.format(
+                    ApplicationContext.context, String.format(
                         resources.getString(
                             R.string.pref_disklru_err
                         ), any.toString()
@@ -49,11 +46,6 @@ class SettingFragment : PreferenceFragmentCompat() {
                 false
             }
         }
-        listUGCSource.setOnPreferenceChangeListener { _: Preference, any: Any ->
-            val customUGCSource = findPreference("customUGCSource") as EditTextPreference
-            customUGCSource.isEnabled = any == "########"
-            true
-        }
         popularitySort.setOnPreferenceChangeListener { _: Preference, any: Any ->
             PackListManager.populate(any as Boolean)
             true
@@ -61,14 +53,14 @@ class SettingFragment : PreferenceFragmentCompat() {
         updateElements()
     }
 
-    override fun onPreferenceTreeClick(preference: Preference?): Boolean {
-        if (preference == null) return super.onPreferenceTreeClick(preference)
+    override fun onPreferenceTreeClick(preference: Preference): Boolean {
         when (preference.key) {
             "fontSize" -> {
-                val fontSizePref = findPreference("fontSize") as SeekBarPreference
+                val fontSizePref = findPreference<SeekBarPreference>("fontSize")!!
                 fontSizePref.value = 100
             }
-            "useIndexServer", "englishName", "useSourceSpider", "allPacks" -> {
+            /* "useIndexServer", "englishName", "useSourceSpider", "allPacks" -> { */
+            "useIndexServer", "englishName" -> {
                 updateElements()
             }
             "clearTemp" -> {
@@ -86,35 +78,16 @@ class SettingFragment : PreferenceFragmentCompat() {
     }
 
     fun updateElements() {
-        val useIndex = findPreference("useIndexServer") as SwitchPreference
-        val indexServerTextBox = findPreference("indexServers")
-        val useSpiderSwitch = findPreference("useSourceSpider") as SwitchPreference
-        val allPacksSwitch = findPreference("allPacks") as SwitchPreference
-        val sourceServerTextBox = findPreference("sourceServers")
-        val listUGCSource = findPreference("listUGCSource") as ListPreference
-        val customUGCSource = findPreference("customUGCSource") as EditTextPreference
-        val popularitySort = findPreference("popSort") as SwitchPreference
-        indexServerTextBox.isEnabled = useIndex.isChecked
-        useSpiderSwitch.isEnabled = useIndex.isChecked
+        val useIndex = findPreference<SwitchPreference>("useIndexServer")!!
+        //val indexServerTextBox = findPreference<EditTextPreference>("indexServers")!!
+        //val useSpiderSwitch = findPreference<SwitchPreference>("useSourceSpider")!!
+        //val allPacksSwitch = findPreference<SwitchPreference>("allPacks")!!
+        val sourceServerTextBox = findPreference<EditTextPreference>("sourceServers")!!
+        //val popularitySort = findPreference<SwitchPreference>("popSort")!!
+        //indexServerTextBox.isEnabled = useIndex.isChecked
+        //useSpiderSwitch.isEnabled = useIndex.isChecked
         sourceServerTextBox.isEnabled = !useIndex.isChecked
-        popularitySort.isEnabled = !allPacksSwitch.isChecked
-        val entries = ArrayList<CharSequence>()
-        val entryValues = ArrayList<CharSequence>()
-        entries.add(resources.getString(R.string.pref_ugc_disable))
-        entryValues.add("$$$$$$$$")
-        for (metadata in MetadataManager.ugcServers) {
-            entries.add(metadata.Name)
-            entryValues.add(metadata.APIURL)
-        }
-        entries.add(resources.getString(R.string.pref_ugc_custom))
-        entryValues.add("########")
-        listUGCSource.entries = entries.toArray(arrayOf<CharSequence>())
-        listUGCSource.entryValues = entryValues.toArray(arrayOf<CharSequence>())
-        if (listUGCSource.value !in entryValues) {
-            listUGCSource.setValueIndex(1)
-            listUGCSource.value = entryValues[1].toString()
-        }
-        customUGCSource.isEnabled = listUGCSource.value == "########"
+        //popularitySort.isEnabled = !allPacksSwitch.isChecked
     }
 
 }

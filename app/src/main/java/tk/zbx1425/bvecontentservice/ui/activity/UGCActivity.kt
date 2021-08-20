@@ -24,9 +24,10 @@ import android.view.View
 import android.webkit.*
 import android.webkit.WebView.WebViewTransport
 import androidx.appcompat.app.AppCompatActivity
-import kotlinx.android.synthetic.main.activity_webview.*
 import tk.zbx1425.bvecontentservice.R
+import tk.zbx1425.bvecontentservice.api.HttpHelper
 import tk.zbx1425.bvecontentservice.api.model.PackageMetadata
+import tk.zbx1425.bvecontentservice.databinding.ActivityWebviewBinding
 import tk.zbx1425.bvecontentservice.getPreference
 import tk.zbx1425.bvecontentservice.io.log.Log
 import tk.zbx1425.bvecontentservice.io.network.UGCManager
@@ -35,37 +36,41 @@ import tk.zbx1425.bvecontentservice.ui.InterceptedWebViewClient
 
 class UGCActivity : AppCompatActivity() {
 
+    lateinit var binding: ActivityWebviewBinding
+
     lateinit var metadata: PackageMetadata
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_webview)
+        binding = ActivityWebviewBinding.inflate(layoutInflater)
+        setContentView(binding.root)
         supportActionBar!!.setDisplayHomeAsUpEnabled(true)
         if (UGCManager.getActiveUGCServer() == null) {
             finish()
             return
         }
         metadata = intent.getSerializableExtra("metadata") as PackageMetadata
-        continueButton.visibility = View.GONE
-        webView.settings.javaScriptEnabled = getPreference("enableJavascript", true)
-        webView.settings.javaScriptCanOpenWindowsAutomatically = true
-        webView.settings.setSupportMultipleWindows(true)
-        webView.loadUrl(UGCManager.getURL(metadata))
+        binding.continueButton.visibility = View.GONE
+        binding.webView.settings.javaScriptEnabled = getPreference("enableJavascript", true)
+        binding.webView.settings.userAgentString = HttpHelper.deviceUA
+        binding.webView.settings.javaScriptCanOpenWindowsAutomatically = true
+        binding.webView.settings.setSupportMultipleWindows(true)
+        UGCManager.getURL(metadata)?.let { binding.webView.loadUrl(it) }
         if (Build.VERSION.SDK_INT >= 21) {
-            webView.settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+            binding.webView.settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
         }
-        webView.webChromeClient =
+        binding.webView.webChromeClient =
             MultiPageChromeClient(
                 this
             )
-        webView.webViewClient = object : InterceptedWebViewClient() {
+        binding.webView.webViewClient = object : InterceptedWebViewClient() {
             override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
-                loadingProgress.visibility = View.VISIBLE
+                binding.loadingProgress.visibility = View.VISIBLE
                 super.onPageStarted(view, url, favicon)
             }
 
             override fun onPageFinished(view: WebView?, url: String?) {
-                loadingProgress.visibility = View.GONE
+                binding.loadingProgress.visibility = View.GONE
                 if (url != null && url.startsWith("https://github.com/login/oauth/authorize")) {
                     // Utterances github authorization hack.
                     // For some reason this button simply does not get enabled.
@@ -89,8 +94,8 @@ class UGCActivity : AppCompatActivity() {
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         if (event.action == KeyEvent.ACTION_DOWN && keyCode == KeyEvent.KEYCODE_BACK) {
-            if (webView.canGoBack()) {
-                webView.goBack()
+            if (binding.webView.canGoBack()) {
+                binding.webView.goBack()
                 return true
             }
         }
@@ -99,7 +104,7 @@ class UGCActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
-        webView.destroy()
+        binding.webView.destroy()
     }
 
     class MultiPageChromeClient(val activity: UGCActivity) : WebChromeClient() {
@@ -115,9 +120,10 @@ class UGCActivity : AppCompatActivity() {
             Log.i("BCSWeb", "CreateWindow Called")
             val webView = WebView(activity)
             webView.settings.javaScriptEnabled = getPreference("enableJavascript", true)
+            webView.settings.userAgentString = HttpHelper.deviceUA
             webView.settings.javaScriptCanOpenWindowsAutomatically = true
             webView.settings.setSupportMultipleWindows(true)
-            activity.layoutFrame.addView(webView)
+            activity.binding.layoutFrame.addView(webView)
             val transport =
                 resultMsg!!.obj as WebViewTransport
             transport.webView = webView
@@ -134,7 +140,7 @@ class UGCActivity : AppCompatActivity() {
         override fun onCloseWindow(window: WebView?) {
             super.onCloseWindow(window)
             if (window != null) {
-                activity.layoutFrame.removeView(window)
+                activity.binding.layoutFrame.removeView(window)
                 window.destroy()
             }
         }

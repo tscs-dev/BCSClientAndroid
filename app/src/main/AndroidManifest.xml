@@ -1,13 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="tk.zbx1425.bvecontentservice">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
-    <!--<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />-->
 
     <application
         android:name=".Application"
@@ -15,18 +13,19 @@
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:requestLegacyExternalStorage="true"
-        android:usesCleartextTraffic="true"
         android:roundIcon="@mipmap/ic_launcher_round"
-        android:theme="@style/AppTheme">
+        android:theme="@style/AppTheme"
+        android:usesCleartextTraffic="true">
         <receiver
-            android:name=".io.network.PackDownloadManager$CompleteReceiver"
+            android:name=".io.network.AndroidDownloadManager$CompleteReceiver"
             android:enabled="true"
             android:exported="true">
             <intent-filter android:priority="114514">
                 <action android:name="android.intent.action.DOWNLOAD_COMPLETE" />
             </intent-filter>
         </receiver>
-        <!--<receiver
+        <!--
+<receiver
             android:enabled="true"
             android:exported="true"
             android:name=".io.AlarmReceiver"
@@ -39,7 +38,8 @@
                 <action android:name="android.intent.action.ACTION_POWER_DISCONNECTED" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
-        </receiver>-->
+        </receiver>
+        -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.provider"
@@ -50,6 +50,10 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/provider_paths" />
         </provider>
+
+        <meta-data
+            android:name="io.sentry.dsn"
+            android:value="https://426c978fe069410a9572a795973ab89f@o488451.ingest.sentry.io/5555199" />
 
         <activity
             android:name=".MainActivity"
@@ -67,7 +71,7 @@
 
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <intent-filter android:autoVerify="true">
+            <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
 
                 <category android:name="android.intent.category.DEFAULT" />
@@ -77,25 +81,100 @@
                     android:host="bvecontentservice.gitee.io"
                     android:path="/install.html"
                     android:scheme="https" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
                 <data
                     android:host="bvecontentservice.gitee.io"
                     android:path="/install.html"
                     android:scheme="http" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
                 <data
                     android:host="bvecontentservice.github.io"
                     android:path="/install.html"
                     android:scheme="https" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
                 <data
                     android:host="bvecontentservice.github.io"
                     android:path="/install.html"
                     android:scheme="http" />
             </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data
+                    android:host="bvecontentservice.gitee.io"
+                    android:path="/zh/install.html"
+                    android:scheme="https" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data
+                    android:host="bvecontentservice.gitee.io"
+                    android:path="/zh/install.html"
+                    android:scheme="http" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data
+                    android:host="bvecontentservice.github.io"
+                    android:path="/zh/install.html"
+                    android:scheme="https" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data
+                    android:host="bvecontentservice.github.io"
+                    android:path="/zh/install.html"
+                    android:scheme="http" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data
+                    android:host="androidcall"
+                    android:path="/install.html"
+                    android:scheme="bvecontentservice" />
+            </intent-filter>
         </activity>
         <activity
             android:name=".ui.activity.LoaderActivity"
             android:label="@string/app_name"
-            android:screenOrientation="portrait"
-            android:noHistory="true" />
+            android:screenOrientation="portrait" />
         <activity
             android:name=".ui.activity.PackDetailActivity"
             android:screenOrientation="portrait"
@@ -107,12 +186,14 @@
         <activity
             android:name=".ui.activity.ForceViewActivity"
             android:label="@string/tab_text_download"
-            android:noHistory="true"
             android:screenOrientation="portrait" />
+        <activity
+            android:name=".ui.activity.ZoomWebActivity"
+            android:label="@string/tab_text_download"
+            android:screenOrientation="unspecified" />
         <activity
             android:name=".ui.activity.UGCActivity"
             android:label="@string/text_ugc"
-            android:noHistory="true"
             android:screenOrientation="portrait" />
         <activity
             android:name=".ui.activity.SettingActivity"
@@ -121,6 +202,127 @@
         <activity
             android:name=".ui.activity.AboutActivity"
             android:label="@string/action_about"
+            android:screenOrientation="portrait" />
+        <activity
+            android:name=".ui.activity.InstallZipActivity"
+            android:icon="@drawable/ic_vectorpaint"
+            android:label="@string/intent_auto_install_hmmsim_zip">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data android:host="*" />
+                <data android:scheme="content" />
+                <data android:mimeType="application/octet-stream" />
+            </intent-filter>
+            <intent-filter android:priority="2147483647">
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data android:host="*" />
+                <data android:scheme="file" />
+                <data android:scheme="content" />
+                <data android:mimeType="application/zip" />
+                <data android:mimeType="application/x-zip-compressed" />
+                <data android:mimeType="application/x-compressed" />
+                <data android:mimeType="application/x-compress" />
+            </intent-filter>
+            <intent-filter android:priority="2147483647">
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data
+                    android:host="*"
+                    android:mimeType="*/*" />
+                <data android:scheme="file" />
+                <data android:scheme="content" />
+                <data android:pathPattern=".*\.zip" />
+                <data android:pathPattern=".*\..*\.zip" />
+                <data android:pathPattern=".*\..*\..*\.zip" />
+                <data android:pathPattern=".*\..*\..*\..*\.zip" />
+                <data android:pathPattern=".*\..*\..*\..*\..*\.zip" />
+                <data android:pathPattern=".*\..*\..*\..*\..*\..*\.zip" />
+                <data android:pathPattern=".*\..*\..*\..*\..*\..*\..*\.zip" />
+                <data android:pathPattern=".*\..*\..*\..*\..*\..*\..*\..*\.zip" />
+                <data android:pathPattern=".*\..*\..*\..*\..*\..*\..*\..*\..*\.zip" />
+                <data android:pathPattern=".*\..*\..*\..*\..*\..*\..*\..*\..*\..*\.zip" />
+                <data android:pathPattern=".*\..*\..*\..*\..*\..*\..*\..*\..*\..*\..*\.zip" />
+                <data android:pathPattern=".*\..*\..*\..*\..*\..*\..*\..*\..*\..*\..*\..*\.zip" />
+                <data android:pathPattern=".*\..*\..*\..*\..*\..*\..*\..*\..*\..*\..*\..*\..*\.zip" />
+                <data android:pathPattern=".*\..*\..*\..*\..*\..*\..*\..*\..*\..*\..*\..*\..*\..*\.zip" />
+                <data android:pathPattern=".*\..*\..*\..*\..*\..*\..*\..*\..*\..*\..*\..*\..*\..*\..*\.zip" />
+                <data android:pathPattern=".*zip" />
+            </intent-filter>
+            <intent-filter android:priority="2147483647">
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data
+                    android:host="*"
+                    android:mimeType="*/*" />
+                <data android:scheme="file" />
+                <data android:scheme="content" />
+                <data android:pathPattern=".*\.ZIP" />
+                <data android:pathPattern=".*\..*\.ZIP" />
+                <data android:pathPattern=".*\..*\..*\.ZIP" />
+                <data android:pathPattern=".*\..*\..*\..*\.ZIP" />
+                <data android:pathPattern=".*\..*\..*\..*\..*\.ZIP" />
+                <data android:pathPattern=".*\..*\..*\..*\..*\..*\.ZIP" />
+                <data android:pathPattern=".*\..*\..*\..*\..*\..*\..*\.ZIP" />
+                <data android:pathPattern=".*\..*\..*\..*\..*\..*\..*\..*\.ZIP" />
+                <data android:pathPattern=".*\..*\..*\..*\..*\..*\..*\..*\..*\.ZIP" />
+                <data android:pathPattern=".*\..*\..*\..*\..*\..*\..*\..*\..*\..*\.ZIP" />
+                <data android:pathPattern=".*\..*\..*\..*\..*\..*\..*\..*\..*\..*\..*\.ZIP" />
+                <data android:pathPattern=".*\..*\..*\..*\..*\..*\..*\..*\..*\..*\..*\..*\.ZIP" />
+                <data android:pathPattern=".*\..*\..*\..*\..*\..*\..*\..*\..*\..*\..*\..*\..*\.ZIP" />
+                <data android:pathPattern=".*\..*\..*\..*\..*\..*\..*\..*\..*\..*\..*\..*\..*\..*\.ZIP" />
+                <data android:pathPattern=".*\..*\..*\..*\..*\..*\..*\..*\..*\..*\..*\..*\..*\..*\..*\.ZIP" />
+                <data android:pathPattern=".*\.Zip" />
+                <data android:pathPattern=".*\..*\.Zip" />
+                <data android:pathPattern=".*\..*\..*\.Zip" />
+                <data android:pathPattern=".*\..*\..*\..*\.Zip" />
+                <data android:pathPattern=".*\..*\..*\..*\..*\.Zip" />
+                <data android:pathPattern=".*\..*\..*\..*\..*\..*\.Zip" />
+                <data android:pathPattern=".*\..*\..*\..*\..*\..*\..*\.Zip" />
+                <data android:pathPattern=".*\..*\..*\..*\..*\..*\..*\..*\.Zip" />
+                <data android:pathPattern=".*\..*\..*\..*\..*\..*\..*\..*\..*\.Zip" />
+                <data android:pathPattern=".*\..*\..*\..*\..*\..*\..*\..*\..*\..*\.Zip" />
+                <data android:pathPattern=".*\..*\..*\..*\..*\..*\..*\..*\..*\..*\..*\.Zip" />
+                <data android:pathPattern=".*\..*\..*\..*\..*\..*\..*\..*\..*\..*\..*\..*\.Zip" />
+                <data android:pathPattern=".*\..*\..*\..*\..*\..*\..*\..*\..*\..*\..*\..*\..*\.Zip" />
+                <data android:pathPattern=".*\..*\..*\..*\..*\..*\..*\..*\..*\..*\..*\..*\..*\..*\.Zip" />
+                <data android:pathPattern=".*\..*\..*\..*\..*\..*\..*\..*\..*\..*\..*\..*\..*\..*\..*\.Zip" />
+                <data android:pathPattern=".*ZIP" />
+                <data android:pathPattern=".*Zip" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="ru.zdevs.zarchiver.action.EXTERNAL" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="ru.zdevs.zarchiver.category.OPEN" />
+            </intent-filter>
+            <!--
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+            -->
+        </activity>
+        <activity
+            android:name="com.mikepenz.aboutlibraries.ui.LibsActivity"
+            android:theme="@style/Theme.MaterialComponents.NoActionBar" />
+        <activity
+            android:name=".ui.activity.SwitchTrainActivity"
+            android:label="@string/text_switch_train"
             android:screenOrientation="portrait" />
     </application>
 

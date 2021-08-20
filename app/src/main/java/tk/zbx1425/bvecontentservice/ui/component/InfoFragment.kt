@@ -24,9 +24,10 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.fragment.app.Fragment
-import kotlinx.android.synthetic.main.activity_webview.view.*
 import tk.zbx1425.bvecontentservice.R
+import tk.zbx1425.bvecontentservice.api.HttpHelper
 import tk.zbx1425.bvecontentservice.api.MetadataManager
+import tk.zbx1425.bvecontentservice.databinding.ActivityWebviewBinding
 import tk.zbx1425.bvecontentservice.getPreference
 
 
@@ -35,32 +36,33 @@ class InfoFragment : Fragment() {
         inflater: LayoutInflater, container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View? {
-        val newView = inflater.inflate(R.layout.activity_webview, container, false)
-        newView.continueButton.visibility = View.GONE
-        newView.webView.settings.javaScriptEnabled = getPreference("enableJavascript", true)
-        newView.webView.settings.cacheMode = WebSettings.LOAD_NO_CACHE
+        val binding = ActivityWebviewBinding.inflate(inflater, container, false)
+        binding.continueButton.visibility = View.GONE
+        binding.webView.settings.javaScriptEnabled = getPreference("enableJavascript", true)
+        binding.webView.settings.cacheMode = WebSettings.LOAD_NO_CACHE
+        binding.webView.settings.userAgentString = HttpHelper.deviceUA
         if (MetadataManager.indexHomepage != "") {
-            newView.webView.loadUrl(MetadataManager.indexHomepage)
+            binding.webView.loadUrl(MetadataManager.indexHomepage)
         } else {
-            newView.webView.loadDataWithBaseURL(
+            binding.webView.loadDataWithBaseURL(
                 null,
                 "<table style='width:100%;height:100%'><td style='text-align:center;vertical-align:middle'>" +
                         resources.getString(R.string.text_noinfo) + "</td></table>",
                 "text/html", "UTF-8", null
             )
         }
-        newView.webView.webViewClient = object : WebViewClient() {
+        binding.webView.webViewClient = object : WebViewClient() {
             override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
-                newView.loadingProgress.visibility = View.VISIBLE
+                binding.loadingProgress.visibility = View.VISIBLE
                 super.onPageStarted(view, url, favicon)
             }
 
             override fun onPageFinished(view: WebView?, url: String?) {
-                newView.loadingProgress.visibility = View.GONE
+                binding.loadingProgress.visibility = View.GONE
                 super.onPageFinished(view, url)
             }
         }
-        return newView
+        return binding.root
     }
 
 }

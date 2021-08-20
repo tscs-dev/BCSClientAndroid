@@ -21,8 +21,8 @@ import android.graphics.BitmapFactory
 import android.os.AsyncTask
 import android.os.Environment
 import android.os.Environment.isExternalStorageRemovable
-import android.util.LruCache
 import android.widget.ImageView
+import android.widget.Toast
 import androidx.core.content.ContextCompat
 import com.jakewharton.disklrucache.DiskLruCache
 import tk.zbx1425.bvecontentservice.ApplicationContext
@@ -31,41 +31,47 @@ import tk.zbx1425.bvecontentservice.api.HttpHelper
 import tk.zbx1425.bvecontentservice.api.model.PackageMetadata
 import tk.zbx1425.bvecontentservice.api.model.SourceMetadata
 import tk.zbx1425.bvecontentservice.getPreference
+import tk.zbx1425.bvecontentservice.io.PackLocalManager
 import tk.zbx1425.bvecontentservice.io.log.Log
 import java.io.File
 import java.io.InputStream
+import java.io.InterruptedIOException
 import java.io.OutputStream
 import java.security.MessageDigest
 import java.security.NoSuchAlgorithmException
+import java.util.WeakHashMap
+import java.util.concurrent.Executors
 
 
 object ImageLoader {
     const val LOGCAT_TAG = "BCSImage"
 
-    lateinit var lruCache: LruCache<String, Bitmap>
     lateinit var diskLruCache: DiskLruCache
 
+    val COMPRESS_WORKER = Executors.newSingleThreadExecutor()
+
     fun initCache() {
-        if (ImageLoader::lruCache.isInitialized) lruCache.evictAll()
         if (ImageLoader::diskLruCache.isInitialized) diskLruCache.delete()
-        lruCache = object : LruCache<String, Bitmap>
-            ((Runtime.getRuntime().maxMemory() / 1024 / 8).toInt()) {
-            override fun sizeOf(key: String, bitmap: Bitmap): Int {
-                return bitmap.byteCount / 1024
-            }
+        val lruCacheSize = (getPreference("cacheSize", "200").toLongOrNull() ?: 100L).coerceAtLeast(100L) * 1024 * 1024
+        if (PackLocalManager.getAvailStorageSize() < lruCacheSize) {
+            Toast.makeText(
+                ApplicationContext.context, ApplicationContext.context.resources.getText(
+                    R.string.info_insufficient_storage_title), Toast.LENGTH_SHORT
+            ).show()
+        } else {
+            diskLruCache = DiskLruCache.open(
+                getDiskCacheDir(ApplicationContext.context, "thumb"), 1, 1,
+                lruCacheSize
+            )
         }
-        diskLruCache = DiskLruCache.open(
-            getDiskCacheDir(ApplicationContext.context, "thumb"), 1, 1,
-            (getPreference("cacheSize", "50").toLongOrNull() ?: 50) * 1024 * 1024
-        )
     }
 
-    fun getDiskCacheDir(context: Context, uniqueName: String): File? {
+    fun getDiskCacheDir(context: Context, uniqueName: String): File {
         val cachePath: String =
             if (Environment.MEDIA_MOUNTED == Environment.getExternalStorageState() ||
                 !isExternalStorageRemovable()
             )
-                context.externalCacheDir!!.path
+                context.externalCacheDir?.path ?: context.cacheDir.path
             else
                 context.cacheDir.path
         Log.i(LOGCAT_TAG, "Disk Cache Dir is " + cachePath + File.separator.toString() + uniqueName)
@@ -74,42 +80,27 @@ object ImageLoader {
 
     fun getBitmap(url: String, source: SourceMetadata? = null, writeToDisk: Boolean = true): Bitmap? {
         if (url == "") return null
-        val memoryBitmap = lruCache.get(
-            hashKeyForDisk(url)
-        )
-        if (memoryBitmap != null) {
-            Log.i(LOGCAT_TAG, "Used Memory Bitmap for " + url)
-            return memoryBitmap
-        }
-        if (!diskLruCache.isClosed) {
+
+        if (ImageLoader::diskLruCache.isInitialized && !diskLruCache.isClosed) {
             val diskBitmap = diskLruCache.get(hashKeyForDisk(url))
             if (diskBitmap != null) {
-                Log.i(LOGCAT_TAG, "Used Disk Bitmap for " + url)
+                Log.d(LOGCAT_TAG, "Used Disk Bitmap for " + url)
                 return BitmapFactory.decodeStream(diskBitmap.getInputStream(0))
             }
         }
-        var networkBitmap: Bitmap? = null
+
+        val networkBitmap: Bitmap
         try {
-            val inStream: InputStream = HttpHelper.openStream(source, url) ?: return null
-            networkBitmap = BitmapFactory.decodeStream(inStream) ?: return null
-            Log.i(LOGCAT_TAG, "Put image in memory: " + url)
-            lruCache.put(hashKeyForDisk(url), networkBitmap)
-            if (writeToDisk) {
-                val editor = diskLruCache.edit(hashKeyForDisk(url))
-                if (editor != null) {
-                    val outputStream: OutputStream = editor.newOutputStream(0)
-                    if (networkBitmap.compress(Bitmap.CompressFormat.JPEG, 100, outputStream)) {
-                        Log.i(LOGCAT_TAG, "Put image in disk: " + url)
-                        editor.commit()
-                    } else {
-                        editor.abort()
-                    }
-                    diskLruCache.flush()
-                }
+            HttpHelper.openResponse(source, url).use {
+                val inStream: InputStream = it.body?.byteStream() ?: return null
+                networkBitmap = BitmapFactory.decodeStream(inStream) ?: return null
+                Log.d(LOGCAT_TAG, "Fetched Online Bitmap for " + url)
+                return networkBitmap
             }
-            return networkBitmap
+        } catch (ignored: InterruptedIOException) {
+            return null
         } catch (e: Exception) {
-            Log.e(LOGCAT_TAG, "Fetch Fail", e)
+            Log.e(LOGCAT_TAG, "Fetch Fail: " + e.message)
             e.printStackTrace()
             return null
         }
@@ -141,27 +132,34 @@ object ImageLoader {
         return sb.toString()
     }
 
-    fun isInCache(url: String): Boolean {
-        return lruCache.get(
-            hashKeyForDisk(url)
-        ) != null || diskLruCache.get(
-            hashKeyForDisk(url)
-        ) != null
-    }
+    val taskMap = WeakHashMap<ImageView, AsyncTask<String?, Void?, Bitmap?>>()
 
+    fun runTaskForImageView(bmImage: ImageView, task: AsyncTask<String?, Void?, Bitmap?>) {
+        if (taskMap.containsKey(bmImage)) {
+            val taskNow = taskMap[bmImage]
+            if (taskNow!!.status == AsyncTask.Status.FINISHED) {
+                taskMap[bmImage] = task.executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR)
+            } else {
+                taskNow.cancel(true)
+                taskMap[bmImage] = task.executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR)
+            }
+        } else {
+            taskMap[bmImage] = task.executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR)
+        }
+    }
     fun setImageAsync(bmImage: ImageView, uri: String, writeToDisk: Boolean = true) {
-        ImageTask(bmImage, this, uri, null, writeToDisk).execute()
+        runTaskForImageView(bmImage, ImageTask(bmImage, this, uri, null, writeToDisk))
     }
 
     fun setPackImageAsync(bmImage: ImageView, metadata: PackageMetadata, writeToDisk: Boolean = true) {
-        ImageTask(bmImage, this, metadata.Thumbnail, metadata.Source, writeToDisk).execute()
+        runTaskForImageView(bmImage, ImageTask(bmImage, this, metadata.Thumbnail, metadata.Source, writeToDisk))
     }
 
     fun setPackThumbImageAsync(bmImage: ImageView, metadata: PackageMetadata, writeToDisk: Boolean = true) {
         if (metadata.ThumbnailLQ_REL != "") {
-            ImageTask(bmImage, this, metadata.ThumbnailLQ, metadata.Source, writeToDisk).execute()
+            runTaskForImageView(bmImage, ImageTask(bmImage, this, metadata.ThumbnailLQ, metadata.Source, writeToDisk))
         } else {
-            ImageTask(bmImage, this, metadata.Thumbnail, metadata.Source, writeToDisk).execute()
+            runTaskForImageView(bmImage, ImageTask(bmImage, this, metadata.Thumbnail, metadata.Source, writeToDisk))
         }
     }
 
@@ -172,7 +170,6 @@ object ImageLoader {
         AsyncTask<String?, Void?, Bitmap?>() {
 
         override fun onPreExecute() {
-            Log.i(LOGCAT_TAG, "Started fetching " + url)
             /*if (!loader.isInCache(url)) {
                 bmImage.setImageDrawable(
                     ContextCompat.getDrawable(
@@ -187,7 +184,7 @@ object ImageLoader {
             bmImage.setImageDrawable(
                 ContextCompat.getDrawable(
                     ApplicationContext.context,
-                    R.drawable.landscape_placeholder
+                    R.drawable.landscape_loading
                 )
             )
         }
@@ -196,16 +193,32 @@ object ImageLoader {
             if (url == "") return null
             return getBitmap(
                 url,
-                source
+                source,
+                writeToDisk
             )
         }
 
         override fun onPostExecute(result: Bitmap?) {
             if (result != null) {
-                Log.i(LOGCAT_TAG, "Succeed fetching " + url)
                 bmImage.setImageBitmap(result)
+
+                if (writeToDisk && ImageLoader::diskLruCache.isInitialized && !diskLruCache.isClosed) {
+                    COMPRESS_WORKER.execute {
+                        val editor = diskLruCache.edit(hashKeyForDisk(url))
+                        if (editor != null) {
+                            val outputStream: OutputStream = editor.newOutputStream(0)
+                            if (result.compress(Bitmap.CompressFormat.JPEG, 100, outputStream)) {
+                                editor.commit()
+                            } else {
+                                editor.abort()
+                            }
+                            diskLruCache.flush()
+                        }
+                    }
+                }
+
             } else {
-                Log.i(LOGCAT_TAG, "Gave up fetching " + url)
+                Log.w(LOGCAT_TAG, "Failed fetching " + url)
                 bmImage.setImageDrawable(
                     ContextCompat.getDrawable(
                         ApplicationContext.context,

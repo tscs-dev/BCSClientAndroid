@@ -19,12 +19,13 @@ import android.os.Environment
 import android.util.Log
 import de.mindpipe.android.logging.log4j.LogConfigurator
 import org.apache.log4j.Level
+import org.apache.log4j.Logger
 import tk.zbx1425.bvecontentservice.ApplicationContext
 import tk.zbx1425.bvecontentservice.BuildConfig
 
 
 object L4jConfig {
-    private const val MAX_FILE_SIZE = 1024 * 1024 * 10L
+    private const val MAX_FILE_SIZE = 1024 * 1024 * 4L
     private const val FILE_DIR = "/bveContentService"
     private const val DEFAULT_LOG_FILE_NAME = "/log.txt"
     private const val DEFAULT_ERR_FILE_NAME = "/err.txt"
@@ -40,14 +41,18 @@ object L4jConfig {
             } else {
                 ApplicationContext.context.filesDir.path + DEFAULT_LOG_FILE_NAME
             }
-            logConfigurator.maxBackupSize = 4
-            logConfigurator.maxFileSize = MAX_FILE_SIZE
-            logConfigurator.isImmediateFlush = true
-            logConfigurator.filePattern = "%d\t%p/%c:\t%m%n"
+            // logConfigurator.maxBackupSize = 4
+            // logConfigurator.maxFileSize = MAX_FILE_SIZE
+            // logConfigurator.isImmediateFlush = true
+            // logConfigurator.filePattern = "%d\t%p/%c:\t%m%n"
 
             logConfigurator.rootLevel = Level.DEBUG
             logConfigurator.isUseLogCatAppender = true
+            logConfigurator.isUseFileAppender = true
             logConfigurator.fileName = logFile
+            logConfigurator.maxFileSize = MAX_FILE_SIZE
+            logConfigurator.filePattern = "%d{MM-dd HH:mm:ss} [%p::%c] %m%n"
+            logConfigurator.isImmediateFlush = true
             logConfigurator.configure()
             /*logConfigurator.rootLevel = Level.ERROR
             logConfigurator.isUseLogCatAppender = false

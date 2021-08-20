@@ -22,7 +22,6 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import androidx.fragment.app.FragmentPagerAdapter
 import tk.zbx1425.bvecontentservice.R
-import tk.zbx1425.bvecontentservice.api.MetadataManager
 import tk.zbx1425.bvecontentservice.ui.component.InfoFragment
 import tk.zbx1425.bvecontentservice.ui.component.PackListFragment
 
@@ -46,27 +45,15 @@ class SectionsPagerAdapter(
     )
 
     override fun getItem(position: Int): Fragment {
-        return if (MetadataManager.indexHomepage != "") {
-            fragments[position]
-        } else {
-            fragments[kotlin.math.min(position + 1, fragments.size - 1)]
-        }
+        return fragments[position]
     }
 
     override fun getPageTitle(position: Int): CharSequence? {
-        return if (MetadataManager.indexHomepage != "") {
-            context.resources.getString(TAB_TITLES[position])
-        } else {
-            context.resources.getString(TAB_TITLES[position + 1])
-        }
+        return context.resources.getString(TAB_TITLES[position])
     }
 
     override fun getCount(): Int {
-        return if (MetadataManager.indexHomepage != "") {
-            fragments.size
-        } else {
-            fragments.size - 1
-        }
+        return fragments.size
     }
 
     fun setAllFilter(query: String) {
@@ -74,16 +61,6 @@ class SectionsPagerAdapter(
             if (fragment !is PackListFragment) continue
             if (!fragment.isAdapterInitialized) continue
             fragment.listAdapter.filter.filter(query)
-        }
-    }
-
-    fun notifyAllAdapters() {
-        Handler(Looper.getMainLooper()).post {
-            for (fragment in fragments) {
-                if (fragment !is PackListFragment) continue
-                if (!fragment.isAdapterInitialized) continue
-                fragment.listAdapter.notifyDataSetChanged()
-            }
         }
     }
 }

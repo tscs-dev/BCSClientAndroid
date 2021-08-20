@@ -9,15 +9,15 @@
     <string name="alert_install">安装这个线路？\n%s</string>
     <string name="alert_abort">暂停安装线路？\n%s</string>
     <string name="alert_remove">卸载这个线路？\n%s</string>
-    <string name="alert_hmmsim">启动Hmmsim吗？</string>
+    <string name="alert_hmmsim">启动Hmmsim？</string>
 
     <string name="fetch_error_message">抓取结束，发生 %d 个错误。\n请联系维护人员, 程序仍能正常运行。</string>
     <string name="fetch_err_nosrc">ERROR: 获取不到任何源服务器！\
         请检查网络连接，如无问题请联系维护人员！</string>
     <string name="fetch_err_update">ERROR: 您的客户端程序版本过低！请更新！最低通信协议版本: %s</string>
-    <string name="permission_fail">为安装线路，本程序必须获得 %s 权限。请到系统设置中打开。</string>
+    <string name="permission_fail">为安装线路，本程序必须获得 读写手机存储、安装应用程序 的权限。请到系统设置中将其设为允许。</string>
     <string name="permission_restart">请重启程序。</string>
-    <string name="info_download_started">下载已开始。</string>
+    <string name="info_download_started">下载已开始。下载期间请勿退出程序！</string>
     <string name="info_download_finished">%s\n下载完成。</string>
     <string name="info_download_aborted">%s\n下载已停止。</string>
     <string name="info_download_failed">%s\n下载中断！\n%s</string>
@@ -27,7 +27,7 @@
     <string name="info_fetch_text_fail">未能获取描述信息！\n%s\n%s</string>
     <string name="info_clear_temp">下载缓存已清空。</string>
     <string name="info_update_pack">有 %d 个路线可以更新！\n详见管理页。</string>
-    <string name="info_update_app">本程序可被更新。\n版本: %s\n%s\n\n如自动更新失败，请手动下载。</string>
+    <string name="info_update_app">本程序可被更新。\n版本: %s\n%s</string>
     <string name="info_update_manual">手动下载</string>
     <string name="info_no_network">似乎不能联网。\n因此本程序无法下载路线。\n要想删除本地路线，还是可以的。</string>
     <string name="info_no_browser">您似乎没有安装网络浏览器。\n请下载并安装一个以供下载安装包。</string>
@@ -53,8 +53,8 @@
     <string name="text_apiurl">API</string>
     <string name="text_noinfo">没有此类路线。</string>
     <string name="text_abuse">如出现侵权或其他不法行为，请联系上传者。如果您的诉求未被重视，您可联系服务器维护团队：</string>
-    <string name="text_developer">BVE内容服务系统客户端\n(Hmmsim线路库)</string>
-    <string name="text_ugc">更多</string>
+    <string name="text_developer">Hmmsim线路库</string>
+    <string name="text_ugc">留言</string>
     <string name="text_download">下载 %s</string>
     <string name="text_continue_download">继续下载</string>
     <string name="text_downloading">下载中……</string>
@@ -70,10 +70,10 @@
     <string name="pref_engname">显示英文名</string>
     <string name="pref_engname_sum">以英文显示线路包名称</string>
     <string name="pref_cleartemp">清除所有缓存</string>
-    <string name="pref_cleartemp_sum">删除下载缓存和图片缓存</string>
+    <string name="pref_cleartemp_sum">刷新图片</string>
     <string name="pref_disklru_err">%s 不是有效数字！</string>
     <string name="pref_sort">按热门程度排序</string>
-    <string name="pref_sort_sum">选中一个UGC评论源才可生效</string>
+    <string name="pref_sort_sum">在菜单中\"刷新\"后生效</string>
     <string name="pref_allpacks">显示所有路线包</string>
     <string name="pref_allpacks_sum">在列表中显示过期和已安装路线</string>
     <string name="pref_rproxy">启用反向代理</string>
@@ -93,7 +93,7 @@
     <string name="pref_usewebview">使用WebView替代TextView</string>
     <string name="pref_usewebview_sum">用WebView显示线路包描述信息</string>
     <string name="pref_javascript">启用WebView中的Javascript</string>
-    <string name="pref_javascript_sum">请自行定夺功能与安全性</string>
+    <string name="pref_javascript_sum">附加功能</string>
     <string name="pref_disklru">设定磁盘缓存大小 (MB)</string>
     <string name="pref_disklru_sum">用于本地缓存图片的空间</string>
     <string name="pref_loadlog">显示加载日志</string>
@@ -103,45 +103,49 @@
     <string name="pref_advanced">高级</string>
 
     <string name="about_info">
-BVE 内容服务客户端 (BCSC)\
-由 zbx1425 设计、编程\
-联系方式: zbx1425@outlook.com\
-欢迎访问项目网站: https://bvecontentservice.gitee.io 或 https://bvecontentservice.github.io\
-欢迎光临个人网站: https://www.zbx1425.tk\
-\
-Hmmsim2 是由 Jeminie Interactive 开发的收费软件。 http://jeminie.kr\
-\
-本程序为自由软件；您可依据自由软件基金会所发表的GNU通用公共授权条款，对本程序再次发布和/或修改；无论您依据的是此授权的第三版，或（您可选的）任一此后发行的版本。\
-本程序是基于使用目的而加以发布，然而不负任何担保责任；亦无对适售性或特定目的适用性所为的默示性担保。详情请参照GNU通用公共授权。\
-您应已收到附随于本程序的GNU通用公共授权的副本；如没有，请参照 http://www.gnu.org/licenses/。\
-如需获取本程序源代码的副本，您可参见 https://github.com/BVEContentService/BCSClientAndroid。\
-\
-BCSC 使用 OkHttp 进行网络通讯。\
-OkHttp 是个简单省事的 HTTP 客户端。\
-感谢 Square 开源公司强劲的生产力。\
-此为公共版权软件，以 Apache 2.0 开源许可证授权。\
-https://square.github.io/okhttp\
-\
-BCSC 使用 DiskLruCache 进行图片缓存。\
-DiskLruCache 是个简单易用的本地LRU算法缓存库。\
-感谢 Jake Wharton 大佬。\
-此为公共版权软件，以 Apache 2.0 开源许可证授权。\
-https://github.com/JakeWharton/DiskLruCache\
-\
-BCSC 使用 AndPermission 申请与管理 Android 权限。\
-AndPermission 大大简化了 Android 复杂的权限申请流程。\
-感谢严振杰先生的大作。\
-此为公共版权软件，以 Apache 2.0 开源许可证授权。\
-https://github.com/yanzhenjie/AndPermission\
-\
-感谢 @Asnacinjar, @Tucson, 中国南方地铁模拟中心(CSSSC), 及中国东方地铁模拟中心(ECMSC)在本程序开发期间提出的建议与支持。\
-感谢 博丽·雾希明@bilibili.com 制作粤语翻译。\
-BCSC的开发过程中还用到了数不胜数的开源程序与资源，在此限于篇幅无法一一列出。
-个人在此谨向所有开源社区的合作者们致以最崇高的敬意。</string>
+由 Zbx1425 设计、编程\n\
+联系方式: support@zbx1425.cn\n\
+项目网站: https://bvecs.zbx1425.cn\n\
+个人网站: https://www.zbx1425.cn\n\
+\n\
+Hmmsim2 是由 Jeminie Interactive 开发的收费软件。 https://www.jeminie.kr\n\
+\n\
+本程序为自由软件；您可依据自由软件基金会所发表的GNU通用公共授权条款，对本程序再次发布和/或修改；无论您依据的是此授权的第三版，或（您可选的）任一此后发行的版本。\n\
+本程序是基于使用目的而加以发布，然而不负任何担保责任；亦无对适售性或特定目的适用性所为的默示性担保。详情请参照GNU通用公共授权 http://www.gnu.org/licenses 。
+如需获取本程序源代码的副本，可参见 https://github.com/BVEContentService。\n\
+\n\
+向开源社区的贡献者们致以最崇高的敬意。</string>
 
     <string name="text_goto_download">前往下载</string>
     <string name="pref_interceptrequest">大陆网络优化</string>
     <string name="pref_interceptrequest_sum">在中国大陆地区必须打开，以外则无需</string>
     <string name="pref_fontsize">部分字体大小</string>
     <string name="pref_fontsize_sum">调整部分文字的大小百分比</string>
+    <string name="pref_useugc">显示用户生成内容(UGC)</string>
+    <string name="pref_useugc_sum">显示查看数、下载数及评论</string>
+    <string name="text_switch_train">换车</string>
+    <string name="info_pack_invalid_title">ZIP包无效</string>
+    <string name="info_pack_invalid">此包不是 Hmmsim 数据包，或没有使用 BVE 线路格式。</string>
+    <string name="info_insufficient_storage_title">存储空间不足</string>
+    <string name="info_insufficient_storage">要执行此操作，内部存储器中必须至少有 %d MB 空闲的空间，而目前只有 %d MB 可用。</string>
+    <string name="info_train_none_selected">请选择至少一种列车。</string>
+    <string name="info_ongoing_operation">确定要离开？当前的进度将作废。</string>
+    <string name="text_switch_train_step_1">1. 将使用此包内容作为线路</string>
+    <string name="text_switch_train_step_2">2. 选择包含有您想要加入的列车的数据包</string>
+    <string name="text_switch_train_step_3">3. 选择您想要加入的列车，之后按“开始”按钮</string>
+    <string name="text_switch_train_reselect">重选</string>
+    <string name="text_switch_train_start">开始</string>
+    <string name="info_pack_disallow_switch">此包不能用于换车。</string>
+    <string name="text_show_oss_license">查看开放源代码软件许可协议</string>
+    <string name="text_package_self_install">此数据包是您自行安装的。</string>
+    <string name="text_package_bcs_install">此数据包是您通过本软件从线路库中下载安装的。</string>
+    <string name="text_package_switch_train">此数据包是您通过本软件“换车”功能生成的。</string>
+    <string name="info_pack_exists_same_name">已经安装了一个同名数据包。是否替换已有文件？</string>
+    <string name="info_pack_install_succeed">您给定的Hmmsim数据包已被成功安装了。</string>
+    <string name="intent_auto_install_hmmsim_zip">自动安装Hmmsim线路</string>
+    <string name="info_permission_allow_unknown_app">Hmmsim线路库：为安装更新，请您允许本程序“安装未知应用”。</string>
+    <string name="pref_usefetch_sum">本项设置更改重启程序后起效。</string>
+    <string name="pref_usefetch">使用 \"Fetch\" 进行下载</string>
+    <string name="pref_choosesrc">下载源选择</string>
+    <string name="pref_choosesrc_sum">在有条件时给您在多个下载服务器之间选择的机会</string>
 </resources>

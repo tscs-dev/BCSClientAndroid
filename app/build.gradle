@@ -1,47 +1,74 @@
 apply plugin: 'com.android.application'
-
 apply plugin: 'kotlin-android'
-
-apply plugin: 'kotlin-android-extensions'
+apply plugin: 'com.mikepenz.aboutlibraries.plugin'
 
 android {
     compileSdkVersion 29
-    buildToolsVersion "29.0.3"
     defaultConfig {
-        vectorDrawables.useSupportLibrary = true
         applicationId "tk.zbx1425.bvecontentservice"
         minSdkVersion 16
+        //noinspection ExpiredTargetSdkVersion,OldTargetApi
         targetSdkVersion 29
-        versionCode 36
-        versionName "1.4.8"
+        compileSdkVersion 33
+        multiDexEnabled true
+        versionCode 48
+        versionName "1.5.6"
         buildConfigField "java.util.Date", "BUILD_TIME", "new java.util.Date(" + System.currentTimeMillis() + "L)"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
+    signingConfigs{
+        debug {
+            keyAlias 'key0'
+            storeFile file('C:/Users/zbx1425/Documents/AuthKeys/android.jks')
+        }
+    }
     buildTypes {
         debug {
-            /*signingConfig signingConfigs.key*/
+            /* signingConfig signingConfigs.debug */
         }
         release {
             minifyEnabled true
             shrinkResources true
-            /*proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'*/
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+    namespace 'tk.zbx1425.bvecontentservice'
+    buildFeatures {
+        viewBinding true
+    }
+    viewBinding {
+        enabled = true
+    }
+    kotlinOptions {
+        jvmTarget = '1.8'
     }
 }
 
 dependencies {
     implementation fileTree(dir: 'libs', include: ['*.jar'])
     implementation "org.jetbrains.kotlin:kotlin-stdlib-jdk7:$kotlin_version"
-    implementation 'androidx.appcompat:appcompat:1.2.0-rc01'
-    implementation 'androidx.core:core-ktx:1.0.2'
-    implementation 'com.google.android.material:material:1.0.0'
-    implementation 'androidx.constraintlayout:constraintlayout:1.1.3'
-    implementation 'androidx.lifecycle:lifecycle-extensions:2.0.0'
-    implementation "androidx.preference:preference:1.0.0-alpha3"
-    implementation "com.squareup.okhttp3:okhttp:3.10.0"
+    implementation 'androidx.appcompat:appcompat:1.6.1'
+    implementation 'androidx.core:core-ktx:1.10.1'
+    implementation 'com.google.android.material:material:1.9.0'
+    implementation "androidx.preference:preference-ktx:1.2.0"
+    implementation "com.squareup.okhttp3:okhttp:4.10.0"
     implementation 'androidx.legacy:legacy-support-v4:1.0.0'
-    implementation 'com.yanzhenjie:permission:2.0.3'
+    implementation 'com.karumi:dexter:6.2.3'
+    implementation 'io.github.azhon:appupdate:4.2.8'
     implementation 'com.jakewharton:disklrucache:2.0.2'
+    implementation 'org.apache.commons:commons-io:1.3.2'
     implementation 'de.mindpipe.android:android-logging-log4j:1.0.3'
     implementation 'log4j:log4j:1.2.17'
+    implementation 'net.lingala.zip4j:zip4j:2.9.0'
+    implementation 'io.sentry:sentry-android:5.0.1'
+    implementation 'com.android.support:multidex:1.0.3'
+    implementation "com.mikepenz:aboutlibraries-core:8.9.1"
+    implementation "com.mikepenz:aboutlibraries:8.9.1"
+    implementation "androidx.tonyodev.fetch2:xfetch2:3.1.6"
+    implementation "androidx.tonyodev.fetch2okhttp:xfetch2okhttp:3.1.6"
+    implementation 'androidx.vectordrawable:vectordrawable:1.1.0'
 }

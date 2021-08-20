@@ -14,58 +14,36 @@
             android:key="popSort"
             android:summary="@string/pref_sort_sum"
             android:title="@string/pref_sort"/>
-        <SeekBarPreference
+        <!--<SeekBarPreference
             android:defaultValue="100"
             android:key="fontSize"
             android:max="200"
             android:summary="@string/pref_fontsize_sum"
             android:title="@string/pref_fontsize"
-            app:min="10" />
+            app:min="10" />-->
         <Preference
             android:key="clearTemp"
             android:summary="@string/pref_cleartemp_sum"
             android:title="@string/pref_cleartemp" />
-        <SwitchPreference
-            android:defaultValue="false"
-            android:key="allPacks"
-            android:summary="@string/pref_allpacks_sum"
-            android:title="@string/pref_allpacks"
-            app:enabled="true" />
     </PreferenceCategory>
     <PreferenceCategory android:title="@string/pref_server">
-
         <SwitchPreference
-            android:defaultValue="false"
-            android:key="reverseProxy"
-            android:summary="@string/pref_rproxy_sum"
-            android:title="@string/pref_rproxy" />
-        <ListPreference
-            android:key="listUGCSource"
-            android:summary="@string/pref_listugc_sum"
-            android:title="@string/pref_listugc" />
-        <EditTextPreference
-            android:key="customUGCSource"
-            android:selectAllOnFocus="true"
-            android:singleLine="true"
-            android:summary="@string/pref_customugc_sum"
-            android:title="@string/pref_customugc" />
+            android:defaultValue="true"
+            android:key="useUGCSource"
+            android:summary="@string/pref_useugc_sum"
+            android:title="@string/pref_useugc" />
+        <SwitchPreference
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:defaultValue="true"
+            android:key="chooseSource"
+            android:summary="@string/pref_choosesrc_sum"
+            android:title="@string/pref_choosesrc" />
         <SwitchPreference
             android:defaultValue="true"
             android:key="useIndexServer"
             android:summary="@string/pref_useindex_sum"
             android:title="@string/pref_useindex" />
-        <SwitchPreference
-            android:defaultValue="true"
-            android:key="useSourceSpider"
-            android:summary="@string/pref_usespider_sum"
-            android:title="@string/pref_usespider" />
-        <EditTextPreference
-            android:defaultValue="@string/default_index"
-            android:key="indexServers"
-            android:selectAllOnFocus="true"
-            android:singleLine="false"
-            android:summary="@string/pref_index_sum"
-            android:title="@string/pref_index" />
         <EditTextPreference
             android:defaultValue="@string/default_src"
             android:key="sourceServers"
@@ -74,19 +52,21 @@
             android:summary="@string/pref_source_sum"
             android:title="@string/pref_source"
             app:enabled="false" />
+        <SwitchPreference
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:defaultValue="true"
+            android:key="useFetch"
+            android:summary="@string/pref_usefetch_sum"
+            android:title="@string/pref_usefetch" />
     </PreferenceCategory>
     <PreferenceCategory android:title="@string/pref_advanced">
-        <SwitchPreference
+        <!--<SwitchPreference
             android:defaultValue="true"
             android:key="interceptRequest"
             android:summary="@string/pref_interceptrequest_sum"
-            android:title="@string/pref_interceptrequest" />
-        <SwitchPreference
-            android:defaultValue="false"
-            android:key="showLoadLog"
-            android:summary="@string/pref_loadlog_sum"
-            android:title="@string/pref_loadlog" />
-        <SwitchPreference
+            android:title="@string/pref_interceptrequest" />-->
+        <!--<SwitchPreference
             android:defaultValue="true"
             android:key="useWebView"
             android:summary="@string/pref_usewebview_sum"
@@ -95,9 +75,9 @@
             android:defaultValue="true"
             android:key="enableJavascript"
             android:summary="@string/pref_javascript_sum"
-            android:title="@string/pref_javascript" />
+            android:title="@string/pref_javascript" />-->
         <EditTextPreference
-            android:defaultValue="50"
+            android:defaultValue="200"
             android:digits="0123456789"
             android:inputType="numberDecimal"
             android:key="cacheSize"
@@ -105,5 +85,10 @@
             android:singleLine="true"
             android:summary="@string/pref_disklru_sum"
             android:title="@string/pref_disklru" />
+        <SwitchPreference
+            android:defaultValue="false"
+            android:key="showLoadLog"
+            android:summary="@string/pref_loadlog_sum"
+            android:title="@string/pref_loadlog" />
     </PreferenceCategory>
 </PreferenceScreen>

@@ -43,10 +43,10 @@ data class AuthorMetadata(
     )
 
     constructor(source: SourceMetadata) : this(
-        "Unknown",
-        "Unknown",
-        "Unknown",
-        "Unknown",
+        "",
+        "",
+        "",
+        "",
         "",
         "",
         source
@@ -59,8 +59,8 @@ data class AuthorMetadata(
     val Description: String
         get() {
             return if (Description_REL.startsWith("/")
-                || Description_REL.toLowerCase(Locale.US).startsWith("http://")
-                || Description_REL.toLowerCase(Locale.US).startsWith("https://")
+                || Description_REL.lowercase(Locale.US).startsWith("http://")
+                || Description_REL.lowercase(Locale.US).startsWith("https://")
             ) {
                 processRelUrl(Source, Description_REL)
             } else {

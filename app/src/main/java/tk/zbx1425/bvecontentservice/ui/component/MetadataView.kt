@@ -20,23 +20,26 @@ import android.text.Html
 import android.text.Spanned
 import android.view.View
 import android.widget.TableLayout
-import kotlinx.android.synthetic.main.view_metadata.view.*
 import tk.zbx1425.bvecontentservice.BuildConfig
 import tk.zbx1425.bvecontentservice.R
 import tk.zbx1425.bvecontentservice.api.model.AuthorMetadata
 import tk.zbx1425.bvecontentservice.api.model.IndexMetadata
 import tk.zbx1425.bvecontentservice.api.model.PackageMetadata
 import tk.zbx1425.bvecontentservice.api.model.SourceMetadata
+import tk.zbx1425.bvecontentservice.databinding.ViewMetadataBinding
 import java.text.SimpleDateFormat
 import java.util.*
 
 class MetadataView : TableLayout {
 
+    var binding: ViewMetadataBinding
+
     constructor(context: Context) : super(context) {
         View.inflate(context, R.layout.view_metadata, this)
-        rowID.visibility = View.GONE
-        textVersion.text = BuildConfig.VERSION_NAME + " " + BuildConfig.BUILD_TYPE
-        textDate.text = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        binding = ViewMetadataBinding.bind(this)
+        binding.rowID.visibility = View.GONE
+        binding.textVersion.text = BuildConfig.VERSION_NAME + " " + BuildConfig.BUILD_TYPE
+        binding.textDate.text = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US)
             .format(BuildConfig.BUILD_TIME)
     }
 
@@ -44,95 +47,101 @@ class MetadataView : TableLayout {
         context: Context, metadata: PackageMetadata,
         clickListener: OnClickListener? = null
     ) : this(context) {
-        rowAPIURL.visibility = View.GONE
-        rowMaintainer.visibility = View.GONE
-        textName.visibility = View.GONE
-        rowID.visibility = View.VISIBLE
-        textID.text = metadata.ID
-        textVersion.text = metadata.Version.get()
-        textDate.text = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        binding.rowAPIURL.visibility = View.GONE
+        binding.rowMaintainer.visibility = View.GONE
+        binding.textName.visibility = View.GONE
+        binding.rowID.visibility = View.VISIBLE
+        binding.textID.text = metadata.ID
+        binding.textVersion.text = metadata.Version.get()
+        binding.textDate.text = SimpleDateFormat("yyyy-MM-dd", Locale.US)
             .format(metadata.Timestamp)
-        if (metadata.Origin == "") {
-            textAuthor.text = linkedText(metadata.Author.Name)
-            textAuthor.setOnClickListener(clickListener)
-        } else {
-            textAuthor.text = metadata.Origin
-            rowUploader.visibility = View.VISIBLE
-            textUploader.text = linkedText(metadata.Author.Name)
-            textUploader.setOnClickListener(clickListener)
+        if (metadata.IsLocalNotIndexed) {
+            binding.rowDate.visibility = View.GONE
+            binding.rowVersion.visibility = View.GONE
+            binding.rowAuthor.visibility = View.GONE
+            binding.rowContact.visibility = View.GONE
         }
-        textContact.text = metadata.Author.ID
-        if (metadata.Homepage == "" && metadata.Author.Homepage == "") {
-            rowHomepage.visibility = View.GONE
-        } else if (metadata.Homepage == "") {
-            textHomepage.text = metadata.Author.Homepage
-            textHomepage2.visibility = View.GONE
-        } else if (metadata.Author.Homepage == "") {
-            textHomepage.text = metadata.Homepage
-            textHomepage2.visibility = View.GONE
-        } else if (metadata.Homepage == metadata.Author.Homepage) {
-            textHomepage.text = metadata.Homepage
-            textHomepage2.visibility = View.GONE
+        if (metadata.Origin == "") {
+            binding.textAuthor.text = linkedText(metadata.Author.Name)
+            binding.textAuthor.setOnClickListener(clickListener)
         } else {
-            textHomepage.text = metadata.Homepage
-            textHomepage2.text = metadata.Author.Homepage
+            binding.textAuthor.text = metadata.Origin
+            binding.rowUploader.visibility = View.VISIBLE
+            binding.textUploader.text = linkedText(metadata.Author.Name)
+            binding.textUploader.setOnClickListener(clickListener)
+        }
+        binding.textContact.text = metadata.Author.ID
+        if (metadata.Homepage == "" && metadata.Author.Homepage == "") {
+            binding.rowHomepage.visibility = View.GONE
+        } else if (metadata.Homepage == "") {
+            binding.textHomepage.text = metadata.Author.Homepage
+            binding.textHomepage2.visibility = View.GONE
+        } else if (metadata.Author.Homepage == "") {
+            binding.textHomepage.text = metadata.Homepage
+            binding.textHomepage2.visibility = View.GONE
+        } else if (metadata.Homepage == metadata.Author.Homepage) {
+            binding.textHomepage.text = metadata.Homepage
+            binding.textHomepage2.visibility = View.GONE
+        } else {
+            binding.textHomepage.text = metadata.Homepage
+            binding.textHomepage2.text = metadata.Author.Homepage
         }
     }
 
     constructor(context: Context, metadata: AuthorMetadata) : this(context) {
-        rowID.visibility = View.GONE
-        rowAPIURL.visibility = View.GONE
-        rowMaintainer.visibility = View.GONE
-        textName.visibility = View.GONE
-        rowAuthor.visibility = View.GONE
-        rowVersion.visibility = View.GONE
-        rowDate.visibility = View.GONE
-        textContact.text = metadata.ID
-        textHomepage2.visibility = View.GONE
+        binding.rowID.visibility = View.GONE
+        binding.rowAPIURL.visibility = View.GONE
+        binding.rowMaintainer.visibility = View.GONE
+        binding.textName.visibility = View.GONE
+        binding.rowAuthor.visibility = View.GONE
+        binding.rowVersion.visibility = View.GONE
+        binding.rowDate.visibility = View.GONE
+        binding.textContact.text = metadata.ID
+        binding.textHomepage2.visibility = View.GONE
         if (metadata.Homepage == "") {
-            rowHomepage.visibility = View.GONE
+            binding.rowHomepage.visibility = View.GONE
         } else {
-            textHomepage.text = metadata.Homepage
+            binding.textHomepage.text = metadata.Homepage
         }
     }
 
     constructor(context: Context, metadata: SourceMetadata) : this(context) {
-        rowID.visibility = View.GONE
-        rowVersion.visibility = View.GONE
-        rowAuthor.visibility = View.GONE
-        rowDate.visibility = View.GONE
+        binding.rowID.visibility = View.GONE
+        binding.rowVersion.visibility = View.GONE
+        binding.rowAuthor.visibility = View.GONE
+        binding.rowDate.visibility = View.GONE
         //rowAPIURL.visibility = View.VISIBLE
-        rowAPIURL.visibility = View.GONE
-        rowMaintainer.visibility = View.VISIBLE
-        textAPIURL.text = metadata.APIURL
-        textName.text = metadata.Name
-        textMaintainer.text = metadata.Author
-        textContact.text = metadata.Contact
-        textHomepage2.visibility = View.GONE
+        binding.rowAPIURL.visibility = View.GONE
+        binding.rowMaintainer.visibility = View.VISIBLE
+        binding.textAPIURL.text = metadata.APIURL
+        binding.textName.text = metadata.Name
+        binding.textMaintainer.text = metadata.Author
+        binding.textContact.text = metadata.Contact
+        binding.textHomepage2.visibility = View.GONE
         if (metadata.Homepage == "") {
-            rowHomepage.visibility = View.GONE
+            binding.rowHomepage.visibility = View.GONE
         } else {
-            textHomepage.text = metadata.Homepage
+            binding.textHomepage.text = metadata.Homepage
         }
     }
 
     constructor(context: Context, metadata: IndexMetadata) : this(context) {
-        rowID.visibility = View.GONE
-        rowVersion.visibility = View.GONE
-        rowAuthor.visibility = View.GONE
-        rowDate.visibility = View.GONE
+        binding.rowID.visibility = View.GONE
+        binding.rowVersion.visibility = View.GONE
+        binding.rowAuthor.visibility = View.GONE
+        binding.rowDate.visibility = View.GONE
         //rowAPIURL.visibility = View.VISIBLE
-        rowAPIURL.visibility = View.GONE
-        rowMaintainer.visibility = View.VISIBLE
-        textAPIURL.text = metadata.APIURL
-        textName.text = metadata.Name
-        textMaintainer.text = metadata.Author
-        textContact.text = metadata.Contact
-        textHomepage2.visibility = View.GONE
+        binding.rowAPIURL.visibility = View.GONE
+        binding.rowMaintainer.visibility = View.VISIBLE
+        binding.textAPIURL.text = metadata.APIURL
+        binding.textName.text = metadata.Name
+        binding.textMaintainer.text = metadata.Author
+        binding.textContact.text = metadata.Contact
+        binding.textHomepage2.visibility = View.GONE
         if (metadata.Homepage == "") {
-            rowHomepage.visibility = View.GONE
+            binding.rowHomepage.visibility = View.GONE
         } else {
-            textHomepage.text = metadata.Homepage
+            binding.textHomepage.text = metadata.Homepage
         }
     }
 

@@ -21,8 +21,8 @@ import java.util.*
 import kotlin.collections.ArrayList
 
 object MetadataManager {
-    const val PROTOCOL_VER = "1.10"
-    const val PROTOCOL_DATE = "2020-3-9"
+    const val PROTOCOL_VER = "1.11"
+    const val PROTOCOL_DATE = "2020-7-31"
     const val API_SUB_INDEX = "/sources.json"
     const val API_SUB_UPDATE = "/clients.json"
     const val API_SUB_AUTHOR = "/index/authors.json"
@@ -32,6 +32,7 @@ object MetadataManager {
 
     var initialized: Boolean = false
     var updateMetadata: UpdateMetadata? = null
+    var telemetryMetadata: TelemetryMetadata? = null
     var indexServers: ArrayList<String> = ArrayList()
     var sourceServers: ArrayList<SourceMetadata> = ArrayList()
     var ugcServers: ArrayList<IndexMetadata> = ArrayList()
@@ -72,7 +73,7 @@ object MetadataManager {
         cleanUp()
         this.indexServers = arrayListOf("")
         for (sourceServer in sourceServers) {
-            val newServer = if (sourceServer.trim().toLowerCase(Locale.US).endsWith(".json")) {
+            val newServer = if (sourceServer.trim().lowercase(Locale.US).endsWith(".json")) {
                 try {
                     val sourceServerJSON = HttpHelper.fetchObject(sourceServer.trim()) ?: continue
                     SourceMetadata(sourceServerJSON, IndexMetadata())
@@ -132,10 +133,10 @@ object MetadataManager {
                                     }
                                 }
                                 "ResponseCache" -> {
-                                    if (ManagerConfig.mergedResponseCache) {
+                                    /*if (ManagerConfig.mergedResponseCache) {
                                         progress(String.format(ManagerConfig.strGetContent, ManagerConfig.strResponseCache, APIURL))
                                         HttpHelper.cachedResponse.putAll(HttpHelper.fetchString(APIURL) ?: "")
-                                    }
+                                    }*/
                                 }
                                 "Source" -> {
                                     progress(String.format(ManagerConfig.strGetContent, ManagerConfig.strSource, APIURL))
@@ -150,6 +151,11 @@ object MetadataManager {
                                 "UGC" -> {
                                     progress(String.format(ManagerConfig.strGetContent, ManagerConfig.strUGC, APIURL))
                                     ugcServers.add(IndexMetadata(indexServerJSON, APIURL))
+                                }
+                                "Telemetry" -> {
+                                    progress(String.format(ManagerConfig.strGetContent, ManagerConfig.strTelemetry, APIURL))
+                                    val newServer = TelemetryMetadata(indexServerJSON)
+                                    telemetryMetadata = newServer
                                 }
                             }
                         } catch (ex: Exception) {
@@ -182,12 +188,13 @@ object MetadataManager {
             for (i in 0 until authorJSONArray.length()) {
                 try {
                     val authorJSON: JSONObject = authorJSONArray[i] as? JSONObject ?: continue
-                    progress(String.format(ManagerConfig.strGetContent, ManagerConfig.strAuthor, authorJSON.getString("ID")))
+                    // progress(String.format(ManagerConfig.strGetContent, ManagerConfig.strAuthor, authorJSON.getString("ID")))
                     authors.add(AuthorMetadata(authorJSON, sourceServer))
                 } catch (ex: Exception) {
                     progress(String.format(ManagerConfig.strErrParser, ManagerConfig.strAuthor, i, ex.message))
                 }
             }
+            progress(String.format(ManagerConfig.strGetContent, ManagerConfig.strAuthor, authors.size.toString()))
         } catch (ex: Exception) {
             progress(String.format(ManagerConfig.strErrNetwork, ex.message))
         }
@@ -202,7 +209,7 @@ object MetadataManager {
             for (i in 0 until packJSONArray.length()) {
                 try {
                     val packJSON: JSONObject = packJSONArray[i] as? JSONObject ?: continue
-                    progress(String.format(ManagerConfig.strGetContent, ManagerConfig.strPack, packJSON.getString("ID")))
+                    // progress(String.format(ManagerConfig.strGetContent, ManagerConfig.strPack, packJSON.getString("ID")))
                     val metadata = PackageMetadata(packJSON, sourceServer)
                     if (metadata.File == "" && (metadata.Homepage == "" || !metadata.NoFile)) continue
                     packs.add(metadata)
@@ -215,6 +222,7 @@ object MetadataManager {
                     progress(String.format(ManagerConfig.strErrParser, ManagerConfig.strPack, i, ex.message))
                 }
             }
+            progress(String.format(ManagerConfig.strGetContent, ManagerConfig.strPack, packs.size.toString()))
         } catch (ex: Exception) {
             progress(String.format(ManagerConfig.strErrNetwork, ex.message))
         }

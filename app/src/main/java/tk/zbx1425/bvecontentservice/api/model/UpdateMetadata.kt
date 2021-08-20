@@ -36,6 +36,8 @@ data class UpdateMetadata(
     var Homepage: String,
     var Force: Boolean,
     var CannotAutoUpdate: Boolean,
+    var Probe_QQ_REL: String,
+    var DownloadPage: String,
     val Source: SourceMetadata
 ) : Serializable {
     constructor (src: JSONObject, Source: SourceMetadata) : this(
@@ -51,6 +53,8 @@ data class UpdateMetadata(
         src.optString("Homepage"),
         src.optBoolean("Force", false),
         src.optBoolean("SpecialNoAuto", false),
+        src.optString("Probe_QQ"),
+        src.optString("DownloadPage"),
         Source
     )
 
@@ -76,5 +80,10 @@ data class UpdateMetadata(
     val CrashReport: String
         get() {
             return processRelUrl(Source, CrashReport_REL)
+        }
+
+    val Probe_QQ: String
+        get() {
+            return processRelUrl(Source, Probe_QQ_REL)
         }
 }

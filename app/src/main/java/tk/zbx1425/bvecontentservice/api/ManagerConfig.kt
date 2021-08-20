@@ -2,20 +2,19 @@ package tk.zbx1425.bvecontentservice.api
 
 import tk.zbx1425.bvecontentservice.ApplicationContext
 import tk.zbx1425.bvecontentservice.R
-import tk.zbx1425.bvecontentservice.getPreference
 
 object ManagerConfig {
     const val arch = "Official-Android"
     const val simulator = "H2"
 
-    val mergedResponseCache: Boolean
+    /*val mergedResponseCache: Boolean
         get() {
             return getPreference("useSourceSpider", true)
         }
     val reverseProxy: Boolean
         get() {
             return getPreference("reverseProxy", false)
-        }
+        }*/
 
     //Important strings that should get localized
     val strIndex = "Index"
@@ -23,6 +22,7 @@ object ManagerConfig {
     val strResponseCache = "Response Cache"
     val strUGC = "UGC"
     val strSource = "Source"
+    val strTelemetry = "Telemetry"
     val strAuthor = "Author"
     val strPack = "Pack"
     val strBegin = "BCS Protocol v%s\nBy zbx1425, %s."

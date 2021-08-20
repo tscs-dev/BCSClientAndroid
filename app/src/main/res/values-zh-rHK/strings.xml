@@ -15,9 +15,9 @@
     <string name="fetch_err_nosrc">ERROR: 無法連線到服務器\
         如果你依家使用嘅網路連接係正常嘅，請聯系程式製作組</string>
     <string name="fetch_err_update">ERROR: 你嘅程式版本過低，請下載最新版本！最低通訊協定版本: %s</string>
-    <string name="permission_fail">要有 %s 權限先至可以安裝線路</string>
+    <string name="permission_fail">要有 讀寫内部存儲、安裝應用程式 權限先至可以安裝線路。請到系統設置中將其設爲允許。</string>
     <string name="permission_restart">請重新啓動程式</string>
-    <string name="info_download_started">正在下載</string>
+    <string name="info_download_started">正在下載。下載期間請勿退出程式！</string>
     <string name="info_download_finished">%s\nDownload job finished!</string>
     <string name="info_download_aborted">%s\n下載已停止</string>
     <string name="info_download_failed">%s\n啊啊啊又要重新下載啦......\n%s</string>
@@ -27,7 +27,7 @@
     <string name="info_fetch_text_fail">呢個頁面暫時不可描述\n%s\n%s</string>
     <string name="info_clear_temp">已清空下載內容</string>
     <string name="info_update_pack">有 %d 個路線可以更新！\n詳見管理頁。</string>
-    <string name="info_update_app">程式可以更新啦！\n版本: %s\n%s\n\n如自動更新失敗，請手動下載。</string>
+    <string name="info_update_app">程式可以更新啦！\n版本: %s\n%s</string>
     <string name="info_update_manual">手動下載</string>
     <string name="info_no_network">好似冇網絡，\n暫時冇得下載線路\n不過想删除已經下載嘅線路，仲係可以嘅</string>
     <string name="info_no_browser">好似冇網路瀏覽器。\n請下載並安裝一個以供下載安裝包。</string>
@@ -53,8 +53,8 @@
     <string name="text_apiurl">API</string>
     <string name="text_noinfo">唔使望啦，乜都冇，望望隔籬啦！</string>
     <string name="text_abuse">如果出現侵權或其他不法行為，請聯系上傳者。如果你冇收到回覆，可以聯系程式製作組：</string>
-    <string name="text_developer">BVE內容服務系統用戶端\n(Hmmsim線路庫)</string>
-    <string name="text_ugc">更多</string>
+    <string name="text_developer">Hmmsim線路庫</string>
+    <string name="text_ugc">留言</string>
     <string name="text_download">下載 %s</string>
     <string name="text_continue_download">繼續下載</string>
     <string name="text_downloading">Downloading……</string>
@@ -70,10 +70,10 @@
     <string name="pref_engname">顯示英文名</string>
     <string name="pref_engname_sum">以英文顯示線路包名稱</string>
     <string name="pref_cleartemp">清除所有緩存</string>
-    <string name="pref_cleartemp_sum">刪除下載緩存同圖片緩存</string>
+    <string name="pref_cleartemp_sum">刷新圖片</string>
     <string name="pref_disklru_err">%s 唔係有效數字！</string>
     <string name="pref_sort">按熱門程度排序</string>
-    <string name="pref_sort_sum">同時選中UGC評論源先至生效</string>
+    <string name="pref_sort_sum">在選單中\"刷新\"后生效</string>
     <string name="pref_allpacks">顯示全部線路包</string>
     <string name="pref_allpacks_sum">响清單中顯示過期/已安裝線路</string>
     <string name="pref_rproxy">啟用反向代理</string>
@@ -93,7 +93,7 @@
     <string name="pref_usewebview">使用WebView替代TextView</string>
     <string name="pref_usewebview_sum">用WebView顯示線路包描述信息</string>
     <string name="pref_javascript">啟用WebView中的Javascript</string>
-    <string name="pref_javascript_sum">請自行定奪功能與安全性</string>
+    <string name="pref_javascript_sum">附加功能</string>
     <string name="pref_disklru">設定磁盤緩存大小 (MB)</string>
     <string name="pref_disklru_sum">用於本地緩存圖片嘅空間</string>
     <string name="pref_loadlog">顯示加載日誌</string>
@@ -103,45 +103,25 @@
     <string name="pref_advanced">高級</string>
 
     <string name="about_info">
-BVE 內容服務客戶端 (BCSC)\
-由 zbx1425 設計、編程\
-聯系方式: zbx1425@outlook.com\
-歡迎訪問項目網站: https://bvecontentservice.gitee.io 或 https://bvecontentservice.github.io\
-歡迎光臨個人網站: https://www.zbx1425.tk\
-\
-Hmmsim2 是由 Jeminie Interactive 開發嘅收費軟體。 http://jeminie.kr\
-\
-本程式喺自由軟件(可參閱維基百科詞條)，不過如果要對本程式二次配布或者修改，請參閱GPLv3條例後進行。\
-本程式是基於方便玩家嘅目的而發布，唔負任何擔保責任，亦唔對適售性或特定目的適用性所為的默示性擔保，詳情請參照GNU通用公共授權。\
-你應該已經收到附隨於本程式嘅GNU通用公共授權嘅副本；如果冇，請參照 http://www.gnu.org/licenses/。\
-如果需要獲取本程序源代碼嘅副本，你可以參閱 https://github.com/BVEContentService/BCSClientAndroid。\
-\
-BCSC 使用 OkHttp 進行網絡通訊。\
-OkHttp 是個簡單慳事嘅 HTTP 客戶端。\
-多謝 Square 開源公司強勁嘅生產力。\
-此為公共版權軟件，以 Apache 2.0 開源許可證授權。\
-https://square.github.io/okhttp\
-\
-BCSC 使用 DiskLruCache 進行圖片緩存。\
-DiskLruCache 是個簡單易用嘅本地LRU算法緩存庫。\
-多謝 Jake Wharton 大佬。\
-此為公共版權軟件，以 Apache 2.0 開源許可證授權。\
-https://github.com/JakeWharton/DiskLruCache\
-\
-BCSC使用AndPermission申請與管理Android許可權。\
-AndPermission大简化咗Android複雜嘅許可權申請流程。\
-感謝嚴振傑先生嘅大作。\
-此為公共版權軟件，以Apache 2.0開源許可證授權。\
-https://github.com/yanzhenjie/AndPermission\
-\
-多謝 @Asnacinjar, @Tucson, 中國南方地鐵模擬中心(CSSSC), 及中國東方地鐵模擬中心(ECMSC)响本程序開發嘅過程中提出嘅建議同支持。\
-多謝 博丽·雾希明@bilibili.com 嘅粵語翻譯！\
-BCSC嘅開發過程中仲用到咗數不勝數嘅開源程序同資源，在此限於篇幅無法壹壹列出。
-個人在此謹向所有Open-Source社區嘅合作者致以最崇高嘅敬意，多謝你哋嘅支持！</string>
+由 Zbx1425 設計、編程\n\
+聯系方式: support@zbx1425.cn\n\
+項目網站: https://bvecs.zbx1425.cn\n\
+個人網站: https://www.zbx1425.cn\n\
+\n\
+Hmmsim2 是由 Jeminie Interactive 開發嘅收費軟體。 https://www.jeminie.kr\n\
+\n\
+本程式喺自由軟件(可參閱維基百科詞條)，不過如果要對本程式二次配布或者修改，請參閱GPLv3條例後進行。\n\
+本程式是基於方便玩家嘅目的而發布，唔負任何擔保責任，亦唔對適售性或特定目的適用性所為的默示性擔保，詳情請參照GNU通用公共授權 http://www.gnu.org/licenses 。
+如需獲取本程序源代碼可參閱 https://github.com/BVEContentService。\n\
+\n\
+向所有 Open-Source 社區貢獻者致以崇高敬意！</string>
 
     <string name="text_goto_download">去下載</string>
     <string name="pref_interceptrequest">內地網路優化</string>
     <string name="pref_interceptrequest_sum">如果係响內地就一定要打開，唔係就唔需</string>
     <string name="pref_fontsize">部分文字大小</string>
     <string name="pref_fontsize_sum">調理某個字嘅大小</string>
+    <string name="pref_useugc">顯示用戶生成内容(UGC)</string>
+    <string name="pref_useugc_sum">顯示查看數、下載數及評論</string>
+    <string name="text_switch_train">換車</string>
 </resources>

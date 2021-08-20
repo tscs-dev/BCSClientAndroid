@@ -15,27 +15,33 @@
 
 package tk.zbx1425.bvecontentservice
 
+import android.Manifest.permission.WRITE_EXTERNAL_STORAGE
 import android.app.SearchManager
 import android.content.Context
 import android.content.DialogInterface
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.Menu
 import android.view.MenuItem
-import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SearchView
 import com.google.android.material.snackbar.Snackbar
-import com.yanzhenjie.permission.AndPermission
-import com.yanzhenjie.permission.runtime.Permission
-import kotlinx.android.synthetic.main.activity_main.*
-import kotlinx.android.synthetic.main.activity_webview.*
+import com.karumi.dexter.Dexter
+import com.karumi.dexter.PermissionToken
+import com.karumi.dexter.listener.PermissionDeniedResponse
+import com.karumi.dexter.listener.PermissionGrantedResponse
+import com.karumi.dexter.listener.PermissionRequest
+import com.karumi.dexter.listener.single.CompositePermissionListener
+import com.karumi.dexter.listener.single.DialogOnDeniedPermissionListener
+import com.karumi.dexter.listener.single.PermissionListener
 import tk.zbx1425.bvecontentservice.api.MetadataManager
-import tk.zbx1425.bvecontentservice.io.PackListManager
+import tk.zbx1425.bvecontentservice.databinding.ActivityMainBinding
+import tk.zbx1425.bvecontentservice.databinding.ActivityWebviewBinding
+import tk.zbx1425.bvecontentservice.io.PackLocalManager
 import tk.zbx1425.bvecontentservice.io.log.Log
-import tk.zbx1425.bvecontentservice.io.showPreviousCrash
 import tk.zbx1425.bvecontentservice.ui.SectionsPagerAdapter
 import tk.zbx1425.bvecontentservice.ui.activity.AboutActivity
 import tk.zbx1425.bvecontentservice.ui.activity.LoaderActivity
@@ -51,14 +57,17 @@ class MainActivity : AppCompatActivity() {
     private lateinit var sectionsPagerAdapter: SectionsPagerAdapter
     private var mExitTime: Long = 0
 
+    private lateinit var binding: ActivityMainBinding
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
         val appLinkAction = intent.action
         val appLinkData = intent.data
+        val packID = appLinkData?.getQueryParameter("id")
 
         if (!MetadataManager.initialized) {
             requestPermission {
-                showPreviousCrash()
                 val intent = Intent(this, LoaderActivity::class.java)
                 intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP
                 if (Intent.ACTION_VIEW == appLinkAction) {
@@ -68,27 +77,28 @@ class MainActivity : AppCompatActivity() {
                 startActivity(intent)
                 finish()
             }
-        } else if (Intent.ACTION_VIEW == appLinkAction) {
-            val packID = appLinkData?.getQueryParameter("id")
-            if (MetadataManager.packMap.containsKey(packID)) {
-                val intent = Intent(this, PackDetailActivity::class.java)
-                intent.putExtra("metadata", MetadataManager.packMap[packID])
-                startActivity(intent)
-            }
+        } else if (Intent.ACTION_VIEW == appLinkAction &&
+            MetadataManager.packMap.containsKey(packID)
+        ) {
+            val intent = Intent(this, PackDetailActivity::class.java)
+            intent.putExtra("metadata", MetadataManager.packMap[packID])
+            startActivity(intent)
+            finish()
         } else {
-            setContentView(R.layout.activity_main)
-            setSupportActionBar(toolbar)
+            //showPreviousCrash()
+            binding = ActivityMainBinding.inflate(layoutInflater)
+            setContentView(binding.root)
+            setSupportActionBar(binding.toolbar)
             sectionsPagerAdapter = SectionsPagerAdapter(this, supportFragmentManager)
-            tabs.setupWithViewPager(view_pager)
-            view_pager.adapter = sectionsPagerAdapter
-            PackListManager.pagerAdapter = sectionsPagerAdapter
-            fab.setOnClickListener {
+            binding.tabs.setupWithViewPager(binding.viewPager)
+            binding.viewPager.adapter = sectionsPagerAdapter
+            binding.fab.setOnClickListener {
                 val launchIntent =
                     packageManager.getLaunchIntentForPackage("com.Jeminie.Hmmsim2")
                         ?: packageManager.getLaunchIntentForPackage("com.Jeminie.Hmmsim")
                 if (launchIntent == null) {
                     Snackbar.make(
-                        root_view,
+                        binding.rootView,
                         R.string.info_hmmsim_fail,
                         Snackbar.LENGTH_SHORT
                     ).show()
@@ -107,27 +117,34 @@ class MainActivity : AppCompatActivity() {
                     dlgAlert.create().show()
                 }
             }
+
+            PackLocalManager.ensureHmmsimDir()
+            PackLocalManager.ensureAppDir()
         }
     }
 
     override fun onCreateOptionsMenu(menu: Menu?): Boolean {
         val inflater = menuInflater
         inflater.inflate(R.menu.menu_main, menu)
-        val searchManager = getSystemService(Context.SEARCH_SERVICE) as SearchManager
-        searchView = menu!!.findItem(R.id.action_search).actionView as SearchView
-        searchView.setSearchableInfo(searchManager.getSearchableInfo(componentName))
-        searchView.maxWidth = Int.MAX_VALUE
-        searchView.setOnQueryTextListener(object : SearchView.OnQueryTextListener {
-            override fun onQueryTextSubmit(query: String?): Boolean {
-                sectionsPagerAdapter.setAllFilter(query ?: return false)
-                return false
-            }
+        try {
+            val searchManager = getSystemService(Context.SEARCH_SERVICE) as SearchManager
+            searchView = menu!!.findItem(R.id.action_search).actionView as SearchView
+            searchView.setSearchableInfo(searchManager.getSearchableInfo(componentName))
+            searchView.maxWidth = Int.MAX_VALUE
+            searchView.setOnQueryTextListener(object : SearchView.OnQueryTextListener {
+                override fun onQueryTextSubmit(query: String?): Boolean {
+                    sectionsPagerAdapter.setAllFilter(query ?: return false)
+                    return false
+                }
 
-            override fun onQueryTextChange(newText: String?): Boolean {
-                sectionsPagerAdapter.setAllFilter(newText ?: return false)
-                return false
-            }
-        })
+                override fun onQueryTextChange(newText: String?): Boolean {
+                    sectionsPagerAdapter.setAllFilter(newText ?: return false)
+                    return false
+                }
+            })
+        } catch (ex: Exception) {
+            // It seems to be causing crash on some devices (Not found string resource ID #0x7f0e001e
+        }
         return super.onCreateOptionsMenu(menu)
     }
 
@@ -153,14 +170,19 @@ class MainActivity : AppCompatActivity() {
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         if (event.action == KeyEvent.ACTION_DOWN && keyCode == KeyEvent.KEYCODE_BACK) {
-            val activeView = sectionsPagerAdapter.getItem(view_pager.currentItem)
-            if (activeView is InfoFragment && activeView.webView.canGoBack()) {
-                activeView.webView.goBack()
-                return true
+            if (::sectionsPagerAdapter.isInitialized) { // Seems like there's an edge case
+                val activeView = sectionsPagerAdapter.getItem(binding.viewPager.currentItem)
+                if (activeView is InfoFragment) {
+                    val webViewBinding = ActivityWebviewBinding.bind(activeView.requireView())
+                    if (webViewBinding.webView.canGoBack()) {
+                        webViewBinding.webView.goBack()
+                    }
+                    return true
+                }
             }
             if ((System.currentTimeMillis() - mExitTime) > 2000) {
                 Snackbar.make(
-                    root_view,
+                    binding.rootView,
                     R.string.info_exit_again,
                     Snackbar.LENGTH_SHORT
                 ).show()
@@ -173,33 +195,37 @@ class MainActivity : AppCompatActivity() {
         return super.onKeyDown(keyCode, event)
     }
 
-    private fun requestPermission(onGranted: (List<String>) -> Unit) {
-        AndPermission.with(this).runtime()
-            .permission(Permission.WRITE_EXTERNAL_STORAGE, Permission.READ_EXTERNAL_STORAGE)
-            .rationale { context, data, executor ->
-                val text = Permission.transformText(this, data).joinToString(",")
-                AlertDialog.Builder(this)
-                    .setTitle(R.string.app_name)
-                    .setMessage(String.format(resources.getString(R.string.permission_fail), text))
-                    .setPositiveButton(android.R.string.ok) { _, _ -> executor.execute() }
-                    .setNegativeButton(android.R.string.no) { _, _ -> executor.cancel() }
-                    .setCancelable(false)
-                    .show()
-            }
-            .onGranted(onGranted)
-            .onDenied {
-                Log.e("BCSBullshit", "You fucking stubborn bastard!")
-                Toast.makeText(
-                    this, String.format(
-                        resources.getString(R.string.permission_fail),
-                        it.joinToString(",")
-                    ), Toast.LENGTH_LONG
-                ).show()
-                if (AndPermission.hasAlwaysDeniedPermission(this, Permission.WRITE_EXTERNAL_STORAGE)) {
-                    AndPermission.with(this).runtime().setting().start(-1)
-                }
+    private fun requestPermission(onGranted: () -> Unit) {
+        val dialogPermissionListener: PermissionListener = DialogOnDeniedPermissionListener.Builder
+            .withContext(this)
+            .withMessage(R.string.permission_fail)
+            .withButtonText(android.R.string.ok) {
+                Log.e("BCSDebug", "AndPermission Installation Denied")
+                val var10001 = Intent(
+                    "android.settings.APPLICATION_DETAILS_SETTINGS",
+                    Uri.parse("package:" + ApplicationContext.context.packageName)
+                )
+                var10001.addCategory("android.intent.category.DEFAULT")
+                var10001.flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                ApplicationContext.context.startActivity(var10001)
                 exitProcess(-1)
             }
-            .start()
+            .withIcon(R.mipmap.ic_launcher)
+            .build()
+        val listener = CompositePermissionListener(dialogPermissionListener, object : PermissionListener {
+            override fun onPermissionGranted(response: PermissionGrantedResponse) {
+                onGranted()
+            }
+
+            override fun onPermissionDenied(response: PermissionDeniedResponse) { /* ... */
+            }
+
+            override fun onPermissionRationaleShouldBeShown(permission: PermissionRequest?, token: PermissionToken?) { /* ... */
+            }
+        })
+        Dexter.withContext(this)
+            .withPermission(WRITE_EXTERNAL_STORAGE)
+            .withListener(listener)
+            .check()
     }
 }

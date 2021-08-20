@@ -16,9 +16,9 @@
     <string name="fetch_err_nosrc">ERROR: Cannot get any server!\
         Check your network connection, or contact developer!</string>
     <string name="fetch_err_update">ERROR: Your client is outdated! Please update! Minimal protocol ver: %s</string>
-    <string name="permission_fail">%s permission allows us to install routes. Please allow this in App Settings.</string>
+    <string name="permission_fail">\"Write internal storage\" and \"Install application\" permission allows us to install routes. Please allow this in System Settings.</string>
     <string name="permission_restart">Please restart this app.</string>
-    <string name="info_download_started">Download started.</string>
+    <string name="info_download_started">Download started. Do not exit the application while downloading!</string>
     <string name="info_download_finished">%s Download finished.</string>
     <string name="info_download_aborted">%s\nDownload aborted.</string>
     <string name="info_download_failed">%s\nDownload interrupted!\n%s</string>
@@ -28,7 +28,7 @@
     <string name="info_fetch_text_fail">Failed fetching remote description!\n%s\n%s</string>
     <string name="info_clear_temp">Cache cleared.</string>
     <string name="info_update_pack">Update is available for %d packages!\nPlease see Manage page for detail.</string>
-    <string name="info_update_app">This app can be updated.\nVersion %s\n%s\n\nIf automated update failed please download manually.</string>
+    <string name="info_update_app">This app can be updated.\nVersion %s\n%s</string>
     <string name="info_update_manual">Manual Download</string>
     <string name="info_no_network">It seems network connection is not available.\nBCS cannot download packages.\nRemoving local packages is still possible.</string>
     <string name="info_no_browser">It seems that no internet browser is installed.\nPlease download and install one.</string>
@@ -55,8 +55,9 @@
     <string name="text_noinfo">There is no content of this type.</string>
     <string name="text_abuse">For abuse or copyright claims, please contact the uploader.
     If your demand is not satisfied, you can contact server maintainers:</string>
-    <string name="text_developer">BVE Content Service Client\n(Hmmsim Routes)</string>
-    <string name="text_ugc">More</string>
+    <string name="text_developer">HmmsimRoutes</string>
+    <string name="text_ugc">Comments</string>
+    <string name="text_switch_train">Change Train</string>
     <string name="text_download">Download %s</string>
     <string name="text_continue_download">Continue to Download</string>
     <string name="text_downloading">Downloading…</string>
@@ -72,10 +73,10 @@
     <string name="pref_engname">Show English Names</string>
     <string name="pref_engname_sum">Show Package names in English</string>
     <string name="pref_cleartemp">Clear all cache files</string>
-    <string name="pref_cleartemp_sum">Remove download and image cache</string>
+    <string name="pref_cleartemp_sum">Refresh the pictures</string>
     <string name="pref_disklru_err">%s is not an valid number!</string>
     <string name="pref_sort">Sort by popularity</string>
-    <string name="pref_sort_sum">Must select a UGC source to actually get it working</string>
+    <string name="pref_sort_sum">Select \"Refresh\" in menu to apply</string>
     <string name="pref_allpacks">Show All Packages</string>
     <string name="pref_allpacks_sum">Including the outdated ones</string>
     <string name="pref_rproxy">Use Reverse Proxy</string>
@@ -84,6 +85,8 @@
     <string name="pref_listugc_sum">Choose, customize or disable comment</string>
     <string name="pref_customugc">Custom UGC Source</string>
     <string name="pref_customugc_sum">Manually specify a UGC server that you prefer</string>
+    <string name="pref_useugc">Enable UGC</string>
+    <string name="pref_useugc_sum">Show view count, download count and comments</string>
     <string name="pref_useindex">Use Index Servers</string>
     <string name="pref_useindex_sum">Fetch source server list from index servers</string>
     <string name="pref_usespider">Use Merged Response Cache</string>
@@ -95,7 +98,6 @@
     <string name="pref_usewebview">WebView instead of TextView</string>
     <string name="pref_usewebview_sum">Use WebView for package description</string>
     <string name="pref_javascript">Enable Javascript in WebView</string>
-    <string name="pref_javascript_sum">Balance usability and security yourself</string>
     <string name="pref_disklru">Set DiskLru Size (MB)</string>
     <string name="pref_disklru_sum">Space used to cache images locally</string>
     <string name="pref_loadlog">Show load log</string>
@@ -105,47 +107,50 @@
     <string name="pref_advanced">Advanced</string>
 
     <string name="about_info">
-BVE Content Service Client (BCSC)\
-Designed &amp; Programmed by zbx1425\
-Contact me at zbx1425@outlook.com.\
-Visit project website at https://bvecontentservice.github.io or https://bvecontentservice.gitee.io\
-Visit my website at https://www.zbx1425.tk\
-\
-Hmmsim2 is a paid software developed by Jeminie Interactive. http://jeminie.kr\
-\
-This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.\
-This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for more details.\
-You should have received a copy of the GNU General Public License along with this program.  If not, see https://www.gnu.org/licenses/.\
-To acquire a copy of the source code of this software, please refer to https://github.com/BVEContentService/BCSClientAndroid.\
-\
-BCSC uses OkHttp for networking.\
-OkHttp is a nice HTTP client for Android.\
-Thanks Square Open Source Inc.\
-Licensed under Apache 2.0.\
-https://square.github.io/okhttp\
-\
-BCSC uses DiskLruCache for image caching.\
-DiskLruCache is an easy-to-use disk-based LRU cache.\
-Thanks Tonyo Francis for such a beautiful library.\
-Licensed under Apache 2.0.\
-https://github.com/JakeWharton/DiskLruCache\
-\
-BCSC uses AndPermission to manage android permissions.\
-AndPermission makes the complex permission system of android simpler.\
-Thanks Zhenjie Yan for this nice piece of work.\
-Licensed under Apache 2.0.\
-https://github.com/yanzhenjie/AndPermission\
-\
-Thanks Asnacinjar, Tucson, CSSSC and ECMSC for their support during the developing of this program.\
-Quite a few other open-source programs and resources have been used during the development of BCSC, which cannot be completely listed here.\
-I will pay my personal respect to all the collaborators of the open source community.</string>
+Designed and Programmed by Zbx1425\n\
+Contact: support@zbx1425.cn.\n\
+Project Website: https://bvecs.zbx1425.cn\n\
+Personal Website: https://www.zbx1425.cn\n\
+\n\
+Hmmsim2 is a paid software developed by Jeminie Interactive. https://www.jeminie.kr\n\
+\n\
+This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.\n\
+This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for more details (https://www.gnu.org/licenses ).
+To acquire a copy of the source code of this software, please refer to https://github.com/BVEContentService .\n\
+\n\
+Special thanks to all the collaborators of the open source community.</string>
 
-    <string name="default_index" translatable="false">https://bvecontentservice.gitee.io/bcs-index,https://bvecontentservice.github.io/bcs-index</string>
-    <string name="default_src" translatable="false">https://api.zbx1425.tk:8953/bcs-src</string>
+    <string name="default_index" translatable="false">http://api.zbx1425.cn/bcs-index,https://bvecontentservice.gitee.io/bcs-index,https://bvecontentservice.github.io/bcs-index</string>
+    <string name="default_src" translatable="false">http://api.bvecs.zbx1425.cn</string>
     <string name="url_start_download" translatable="false">bcs://startDownload</string>
     <string name="text_goto_download">Go to Download</string>
     <string name="pref_interceptrequest">Intercept Some Requests</string>
     <string name="pref_interceptrequest_sum">Turn on only if you are in China Mainland</string>
     <string name="pref_fontsize">Some Font Size</string>
     <string name="pref_fontsize_sum">The percentage of the size of some word</string>
+    <string name="info_pack_invalid_title">Invalid ZIP Package</string>
+    <string name="info_pack_invalid">This ZIP file is not a Hmmsim data package, or is not of the BVE route format.</string>
+    <string name="info_insufficient_storage_title">Insufficient Storage</string>
+    <string name="info_insufficient_storage">To perform this operation, at least %d MB of space must be available in Internal Storage, while there is only %d MB free now.</string>
+    <string name="info_train_none_selected">Please select at least one train.</string>
+    <string name="info_ongoing_operation">Are you sure you want to exit? This will discard all current process.</string>
+    <string name="text_switch_train_step_1">1. The route inside this package will be used</string>
+    <string name="text_switch_train_step_2">2. Select the package containing the train you want</string>
+    <string name="text_switch_train_step_3">3. Select the trains you want to include, then press the \"start\" button</string>
+    <string name="text_switch_train_reselect">Reselect</string>
+    <string name="text_switch_train_start">Start</string>
+    <string name="info_pack_disallow_switch">This ZIP file cannot be used in train changing.</string>
+    <string name="text_show_oss_license">See Open-Source Licenses</string>
+    <string name="text_package_self_install">This package is installed manually by you.</string>
+    <string name="text_package_bcs_install">This package is downloaded and installed by HmmsimRoutes.</string>
+    <string name="text_package_switch_train">This package is generated by the \"Change Train\" function of HmmsimRoutes.</string>
+    <string name="info_pack_exists_same_name">A package with the same name is already installed. Replace existing?</string>
+    <string name="info_pack_install_succeed">Your package has been successfully installed.</string>
+    <string name="intent_auto_install_hmmsim_zip">Hmmsim Pack Auto Install</string>
+    <string name="pref_javascript_sum">Additional feature</string>
+    <string name="info_permission_allow_unknown_app">HmmsimRoutes: Please allow \"Installing application from unknown sources\", to update the applcation.</string>
+    <string name="pref_usefetch">Use \"Fetch\" for Download</string>
+    <string name="pref_usefetch_sum">Restart to apply changes.</string>
+    <string name="pref_choosesrc">Choose Source</string>
+    <string name="pref_choosesrc_sum">Let you choose one of multiple download sources when possible</string>
 </resources>

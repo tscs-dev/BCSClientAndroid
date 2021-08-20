@@ -47,17 +47,20 @@ data class PackageMetadata(
     var ThumbnailLQ_REL: String = "",
     var NoFile: Boolean = false,
     var GuidedDownload: Boolean = false,
+    var SourceChoose: Boolean = false,
     var AutoOpen: Boolean = false,
     var ForceView: Boolean = false,
+    var DisallowSwitchTrain: Boolean = false,
     var Timestamp: Date = Date(),
     var DevSpec_R: DevSpecMetadata? = null,
     var Source: SourceMetadata = SourceMetadata(""),
-    var UpdateAvailable: Boolean = false,
-    var DummyPack: Boolean = false
+    var IsUpdateAvailable: Boolean = false,
+    var IsLocalNotIndexed: Boolean = false,
+    var IsFromChangeTrain: Boolean = false
 ) : Comparable<PackageMetadata>, Serializable {
 
     val searchAssistName: String = (Name_LO + Name_EN + Name_SA +
-            Author.Name_LO + Author.Name_EN + Author.Name_SA).toLowerCase(Locale.US)
+            Author.Name_LO + Author.Name_EN + Author.Name_SA).lowercase(Locale.US)
 
     val VSID: String = this.ID + "_" + this.Version.get()
 
@@ -80,8 +83,10 @@ data class PackageMetadata(
         src.optString("ThumbnailLQ"),
         src.optBoolean("NoFile", false),
         src.optBoolean("GuidedDownload", false),
+        src.optBoolean("SourceChoose", false),
         src.optBoolean("AutoOpen", false),
         src.optBoolean("ForceView", false),
+        src.optBoolean("DisallowSwitchTrain", false),
         Date(src.getLong("TimeStamp") * 1000),
         null,
         source
@@ -97,10 +102,14 @@ data class PackageMetadata(
         }
     }
 
-    constructor(localName: String) : this(
-        File_REL = localName, Name_LO = PackLocalManager.trimEncryptedName(localName)
-        , Name_EN = PackLocalManager.trimEncryptedName(localName), DummyPack = true,
-        ID = localName, Version = Version("1.0")
+    constructor(localName: String, isFromBCS: Boolean) : this(
+        File_REL = localName,
+        Name_LO = PackLocalManager.trimEncryptedName(localName),
+        Name_EN = PackLocalManager.trimEncryptedName(localName),
+        IsLocalNotIndexed = true,
+        ID = localName,
+        Version = Version("1.0", false),
+        SourceChoose = isFromBCS
     )
 
     override fun compareTo(other: PackageMetadata): Int {
@@ -131,8 +140,8 @@ data class PackageMetadata(
     val Description: String
         get() {
             return if (Description_REL.startsWith("/")
-                || Description_REL.toLowerCase(Locale.US).startsWith("http://")
-                || Description_REL.toLowerCase(Locale.US).startsWith("https://")
+                || Description_REL.lowercase(Locale.US).startsWith("http://")
+                || Description_REL.lowercase(Locale.US).startsWith("https://")
             ) {
                 processRelUrl(Source, Description_REL)
             } else {

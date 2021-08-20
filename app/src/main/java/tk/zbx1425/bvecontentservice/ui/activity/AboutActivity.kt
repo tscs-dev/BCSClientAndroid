@@ -25,37 +25,35 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import kotlinx.android.synthetic.main.activity_about.*
-import tk.zbx1425.bvecontentservice.BuildConfig
-import tk.zbx1425.bvecontentservice.R
+import com.mikepenz.aboutlibraries.LibsBuilder
+import tk.zbx1425.bvecontentservice.*
 import tk.zbx1425.bvecontentservice.api.MetadataManager
-import tk.zbx1425.bvecontentservice.getPreference
+import tk.zbx1425.bvecontentservice.databinding.ActivityAboutBinding
 import tk.zbx1425.bvecontentservice.io.log.L4jConfig
+import tk.zbx1425.bvecontentservice.io.log.Log
 import tk.zbx1425.bvecontentservice.io.sendReport
-import tk.zbx1425.bvecontentservice.replaceView
 import tk.zbx1425.bvecontentservice.ui.component.MetadataView
 import java.io.*
 import java.util.*
 
-
 class AboutActivity : AppCompatActivity() {
 
     private var clickTimes = 0
+    private lateinit var binding: ActivityAboutBinding
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_about)
+        binding = ActivityAboutBinding.inflate(layoutInflater)
+        setContentView(binding.root)
         supportActionBar!!.setDisplayHomeAsUpEnabled(true)
-        appMetadataPlaceholder.replaceView(MetadataView(this))
-        textUUID.text = Identification.deviceID
-        if (getPreference("showLoadLog", false)){
-            iconLayout.setOnClickListener {
-                clickTimes++
-                if (clickTimes >= 25) aboutHidden.visibility = View.VISIBLE
-                //throw RuntimeException("This should never happen")
-            }
+        binding.appMetadataPlaceholder.replaceView(MetadataView(this))
+        binding.textUUID.text = Identification.deviceID
+        binding.iconLayout.setOnClickListener {
+            clickTimes++
+            if (clickTimes >= 10) binding.aboutHidden.visibility = View.VISIBLE
+            //throw RuntimeException("This should never happen")
         }
-        buttonSubmitLogcat.setOnClickListener {
+        binding.buttonSubmitLogcat.setOnClickListener {
             val builder = AlertDialog.Builder(this)
             builder.setTitle(R.string.text_log_settag)
             builder.setMessage(R.string.text_log_warning)
@@ -75,13 +73,7 @@ class AboutActivity : AppCompatActivity() {
                     )
                     writer.println("Triggered " + Date().toString())
                     writer.println()
-                    val process = Runtime.getRuntime().exec("logcat -d")
-                    val bufferedReader = BufferedReader(InputStreamReader(process.inputStream))
-                    val buffer = CharArray(1024)
-                    var len: Int
-                    while (bufferedReader.read(buffer).also { len = it } >= 0) {
-                        writer.write(buffer, 0, len)
-                    }
+                    writer.println(Log.getLogString())
                     writer.flush()
                     if (input.text.startsWith("full")) {
                         writer.write("\nSaved BCS Log:\n")
@@ -90,7 +82,7 @@ class AboutActivity : AppCompatActivity() {
                     val metadata = MetadataManager.updateMetadata
                     if (metadata != null && metadata.CrashReport_REL != "") {
                         sendReport(outputWriter.toString(), "logcat")
-                        Toast.makeText(this, R.string.info_log_sent, Toast.LENGTH_SHORT).show()
+                        Toast.makeText(ApplicationContext.context, R.string.info_log_sent, Toast.LENGTH_SHORT).show()
                     } else {
                         val showText = TextView(this)
                         showText.text = outputWriter.toString()
@@ -102,6 +94,52 @@ class AboutActivity : AppCompatActivity() {
             }
             builder.setNegativeButton(android.R.string.no, null)
             builder.show()
+        }
+        binding.btnSeeOSSLicense.setOnClickListener {
+            LibsBuilder().start(this)
+            /*val attributionPresenter = AttributionPresenter.Builder(this)
+                .addAttributions(
+                    Attribution.Builder("HmmsimRoutes")
+                        .addCopyrightNotice("Copyright (C) 2021 zbx1425")
+                        .addLicense(License.GPL_3)
+                        .setWebsite("https://www.zbx1425.cn")
+                        .build()
+                )
+                .addAttributions(
+                    Library.OK_HTTP.attribution,
+                    Attribution.Builder("DiskLruCache")
+                        .addCopyrightNotice("Copyright (C) 2010 The Android Open Source Project")
+                        .addLicense(License.APACHE)
+                        .setWebsite("https://github.com/JakeWharton/DiskLruCache")
+                        .build(),
+                    Attribution.Builder("AndPermission")
+                        .addCopyrightNotice("Copyright (C) Zhenjie Yan")
+                        .addLicense(License.APACHE)
+                        .setWebsite("https://github.com/yanzhenjie/AndPermission")
+                        .build(),
+                    Attribution.Builder("commons-io")
+                        .addCopyrightNotice("Licensed to the Apache Software Foundation (ASF) under one or more contributor license agreements.")
+                        .addLicense(License.APACHE)
+                        .setWebsite("https://github.com/apache/commons-io")
+                        .build(),
+                    Attribution.Builder("android-logging-log4j")
+                        .addCopyrightNotice("Copyright (C) 2011 Rolf Kulemann, Pascal Bockhorn")
+                        .addLicense(License.APACHE)
+                        .setWebsite("https://github.com/eetac/android-logging-log4j")
+                        .build(),
+                    Attribution.Builder("log4j")
+                        .addCopyrightNotice("Licensed to the Apache Software Foundation (ASF) under one or more contributor license agreements.")
+                        .addLicense(License.APACHE)
+                        .setWebsite("https://github.com/apache/log4j")
+                        .build(),
+                    Attribution.Builder("AttributionPresenter")
+                        .addCopyrightNotice("Copyright (c) 2017 Francisco José Montiel Navarro.")
+                        .addLicense(License.APACHE)
+                        .setWebsite("https://github.com/franmontiel/AttributionPresenter")
+                        .build(),
+                )
+                .build()
+            attributionPresenter.showDialog("Licenses")*/
         }
     }
 

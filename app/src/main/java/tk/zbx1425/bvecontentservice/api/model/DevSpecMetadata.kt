@@ -39,11 +39,11 @@ class DevSpecMetadata : Serializable {
         } else {
             throttleList.optInt("*", 0)
         }
-        Notice_REL = if (src.optBoolean("NoticeOnlyForThrottled", false)) {
+        Notice_REL = if (src.has("Notice_Throttled")) {
             if (Throttle != 0) {
-                src.optString("Notice", "")
+                src.optString("Notice_Throttled", "")
             } else {
-                ""
+                src.optString("Notice", "")
             }
         } else {
             src.optString("Notice", "")

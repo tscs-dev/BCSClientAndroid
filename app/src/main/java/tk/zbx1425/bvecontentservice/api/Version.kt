@@ -17,8 +17,10 @@ package tk.zbx1425.bvecontentservice.api
 
 import java.io.Serializable
 
-class Version(version: String?) : Comparable<Version?>, Serializable {
+class Version(version: String?, valid: Boolean) : Comparable<Version?>, Serializable {
     private val version: String
+    val isValid: Boolean
+
     fun get(): String {
         return version
     }
@@ -43,11 +45,14 @@ class Version(version: String?) : Comparable<Version?>, Serializable {
         return if (this.javaClass != that.javaClass) false else this.compareTo(that as Version) == 0
     }
 
+    constructor(version: String?) : this(version, true)
+
     init {
         requireNotNull(version) { "Version can not be null" }
         require(version.matches(Regex("[0-9]+(\\.[0-9]+)*"))) {
             "Invalid version format " + version
         }
         this.version = version
+        this.isValid = valid
     }
 }

@@ -1,9 +1,12 @@
+import android.os.Environment
 import android.util.Base64
+import io.sentry.Sentry
+import io.sentry.protocol.User
+// import io.sentry.Sentry
+// import io.sentry.protocol.User
 import tk.zbx1425.bvecontentservice.ApplicationContext
-import tk.zbx1425.bvecontentservice.api.HttpHelper
 import tk.zbx1425.bvecontentservice.api.model.PackageMetadata
 import tk.zbx1425.bvecontentservice.io.PackLocalManager
-import tk.zbx1425.bvecontentservice.io.hThread
 import java.io.File
 import java.io.UnsupportedEncodingException
 import java.nio.charset.Charset
@@ -12,7 +15,6 @@ import java.security.MessageDigest
 import java.security.SecureRandom
 import java.text.SimpleDateFormat
 import java.util.*
-import java.util.concurrent.CountDownLatch
 import javax.crypto.Cipher
 import javax.crypto.SecretKey
 import javax.crypto.SecretKeyFactory
@@ -21,10 +23,6 @@ import javax.crypto.spec.PBEKeySpec
 import javax.crypto.spec.SecretKeySpec
 
 
-/**
- * @author liangjun on 2018/1/21.
- * Copied-pasted from CSDN
- */
 object Identification {
     val idFileName = "." + PackLocalManager.encodeInvisibleString("INSTALLATION") + "thumbnails"
     private lateinit var installationID: String
@@ -32,10 +30,17 @@ object Identification {
     private val internalFile = File(ApplicationContext.context.filesDir, idFileName)
     private val externalFileA = File(PackLocalManager.appDir, idFileName)
     private val externalFileH = File(PackLocalManager.hmmDir, idFileName)
+    private val externalFileB = File(File(Environment.getExternalStorageDirectory(), "Android").absolutePath, idFileName)
+    private val externalFileC = File(File(File(Environment.getExternalStorageDirectory(), "Android"), "media").absolutePath, idFileName)
 
-    val deviceID: String get(){
+    val deviceID: String get() {
         if (::installationID.isInitialized) return installationID
         installationID = readID()
+
+        val user = User()
+        user.id = installationID
+        Sentry.setUser(user)
+
         return installationID
     }
 
@@ -54,32 +59,42 @@ object Identification {
         return toBase64(MessageDigest.getInstance("md5").digest(inputString.toByteArray(utf8)))
     }
 
-    private fun readID(): String{
-        val ID: String = readFromFile(internalFile) ?: readFromFile(externalFileA)
-            ?: readFromFile(externalFileH) ?: UUID.randomUUID().toString()
+    private fun readID(): String {
+        val ID: String = readFromFile(externalFileC) ?: readFromFile(externalFileB) ?: readFromFile(internalFile)
+        ?: readFromFile(externalFileA) ?: readFromFile(externalFileH) ?: UUID.randomUUID().toString()
         writeToFile(internalFile, ID)
         writeToFile(externalFileA, ID)
         writeToFile(externalFileH, ID)
+        writeToFile(externalFileB, ID)
+        writeToFile(externalFileC, ID)
         return ID
     }
 
-    private fun readFromFile(file: File): String?{
-        if (!file.exists()) return null
-        val lines = file.readLines(Charset.forName("utf-8"))
-        if (lines.count() < 3) return null
-        val payload = decrypt(lines[0], lines[2]) ?: return null
-        val digest = MessageDigest.getInstance("SHA-256").digest(payload.toByteArray(utf8))
-        if (toBase64(digest) != lines[1]) return null
-        return payload
+    private fun readFromFile(file: File): String? {
+        try {
+            if (!file.exists()) return null
+            val lines = file.readLines(Charset.forName("utf-8"))
+            if (lines.count() < 3) return null
+            val payload = decrypt(lines[0], lines[2]) ?: return null
+            val digest = MessageDigest.getInstance("SHA-256").digest(payload.toByteArray(utf8))
+            if (toBase64(digest) != lines[1]) return null
+            return payload
+        } catch (ex: Exception) {
+            return null
+        }
     }
 
-    private fun writeToFile(file: File, payload: String){
-        file.parentFile?.mkdirs()
-        val key = UUID.randomUUID().toString()
-        val encrypted = encrypt(payload, key)
-        val digest = MessageDigest.getInstance("SHA-256").digest(payload.toByteArray(utf8))
-        val content = String.format("%s\n%s\n%s\n", encrypted, toBase64(digest), key)
-        file.writeText(content, utf8)
+    private fun writeToFile(file: File, payload: String) {
+        try {
+            file.parentFile?.mkdirs()
+            val key = UUID.randomUUID().toString()
+            val encrypted = encrypt(payload, key)
+            val digest = MessageDigest.getInstance("SHA-256").digest(payload.toByteArray(utf8))
+            val content = String.format("%s\n%s\n%s\n", encrypted, toBase64(digest), key)
+            file.writeText(content, utf8)
+        } catch (ex: Exception) {
+
+        }
     }
 
     private const val ITERATION_COUNT = 1000
@@ -175,19 +190,4 @@ object Identification {
     fun fromBase64(base64: String): ByteArray {
         return Base64.decode(base64, Base64.NO_WRAP)
     }
-
-    val IPAddress: String
-        get() {
-            val latch = CountDownLatch(1)
-            var response = ""
-            hThread {
-                try {
-                    response = HttpHelper.fetchString("http://ipv4.icanhazip.com") ?: ""
-                } catch (ex: Exception) {
-                }
-                latch.countDown()
-            }.start()
-            latch.await()
-            return response
-        }
 }

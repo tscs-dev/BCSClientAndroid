@@ -15,10 +15,13 @@
 
 package tk.zbx1425.bvecontentservice
 
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.os.Build
 import android.view.View
 import android.view.ViewGroup
 import androidx.preference.PreferenceManager
-import tk.zbx1425.bvecontentservice.api.ManagerConfig
 import tk.zbx1425.bvecontentservice.api.model.SourceMetadata
 import java.util.*
 
@@ -49,12 +52,12 @@ fun chooseString(lo: String, en: String): String {
 fun processRelUrl(Source: SourceMetadata, url: String): String {
     return if (url == "") {
         ""
-    } else if (url.toLowerCase(Locale.US).startsWith("http://")
-        || url.toLowerCase(Locale.US).startsWith("https://")
+    } else if (url.lowercase(Locale.US).startsWith("http://")
+        || url.lowercase(Locale.US).startsWith("https://")
     ) {
         url
-    } else if (ManagerConfig.reverseProxy && Source.APIRProxy != "") {
-        Source.APIRProxy + url
+        //} else if (ManagerConfig.reverseProxy && Source.APIRProxy != "") {
+        //    Source.APIRProxy + url
     } else {
         Source.APIURL + url
     }
@@ -76,4 +79,24 @@ fun getPreference(key: String, defValue: Boolean): Boolean {
     return PreferenceManager.getDefaultSharedPreferences(
         ApplicationContext.context
     ).getBoolean(key, defValue)
+}
+
+@Suppress("DEPRECATION")
+fun isInternetAvailable(context: Context): Boolean {
+    var result = false
+    val connectivityManager =
+        context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+        val networkCapabilities = connectivityManager.activeNetwork ?: return false
+        val actNw =
+            connectivityManager.getNetworkCapabilities(networkCapabilities) ?: return false
+        result = actNw.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+    } else {
+        connectivityManager.run {
+            connectivityManager.activeNetworkInfo?.run {
+                result = type != ConnectivityManager.TYPE_DUMMY
+            }
+        }
+    }
+    return result
 }

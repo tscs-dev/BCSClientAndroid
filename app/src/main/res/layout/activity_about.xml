@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
@@ -11,12 +12,14 @@
 
         <FrameLayout
             android:id="@+id/iconLayout"
+            android:layout_width="100dp"
+            android:layout_height="100dp"
+            android:layout_gravity="start|center_horizontal"
+            android:layout_marginStart="20dp"
+            android:layout_marginLeft="20dp"
+            android:layout_marginTop="20dp"
             android:clickable="true"
-            android:focusable="true"
-            android:layout_width="200dp"
-            android:layout_height="200dp"
-            android:layout_gravity="center_horizontal"
-            android:layout_margin="20dp">
+            android:focusable="true">
 
             <ImageView
                 android:layout_width="match_parent"
@@ -40,14 +43,6 @@
                 app:srcCompat="@drawable/hack_frame" />
         </FrameLayout>
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center"
-            android:text="@string/text_developer"
-            android:textSize="24sp"
-            android:textStyle="bold" />
-
         <FrameLayout
             android:id="@+id/appMetadataPlaceholder"
             android:layout_width="match_parent"
@@ -58,16 +53,27 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_margin="20dp"
-            android:autoLink="web"
+            android:autoLink="web|email"
             android:text="@string/about_info"
-            android:textSize="18sp" />
+            android:textSize="16sp" />
+
+        <Button
+            android:id="@+id/btnSeeOSSLicense"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="20dp"
+            android:layout_marginLeft="20dp"
+            android:layout_marginEnd="20dp"
+            android:layout_marginRight="20dp"
+            android:gravity="start|center_vertical"
+            android:text="@string/text_show_oss_license" />
 
         <TextView
             android:id="@+id/textUUID"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_margin="20dp"
-            android:gravity="center_horizontal" />
+            android:gravity="start|center_horizontal" />
 
         <LinearLayout
             android:id="@+id/aboutHidden"
@@ -75,12 +81,14 @@
             android:layout_height="wrap_content"
             android:layout_margin="20dp"
             android:orientation="vertical"
-            android:visibility="gone">
+            android:visibility="gone"
+            tools:visibility="visible">
 
             <Button
                 android:id="@+id/buttonSubmitLogcat"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:gravity="start|center_vertical"
                 android:text="@string/text_submit_log" />
         </LinearLayout>
     </LinearLayout>

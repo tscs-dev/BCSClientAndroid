@@ -2,6 +2,7 @@ package tk.zbx1425.bvecontentservice.ui.component
 
 import android.app.Activity
 import android.content.Context
+import android.content.Intent
 import android.os.Build
 import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams
@@ -9,6 +10,7 @@ import android.webkit.JavascriptInterface
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.widget.FrameLayout
+import tk.zbx1425.bvecontentservice.ui.activity.ZoomWebActivity
 
 
 class AutoSizeWebView : WebView {
@@ -41,6 +43,15 @@ class AutoSizeWebView : WebView {
         (context as Activity).runOnUiThread {
             val measureSpec = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
             this.measure(measureSpec, measureSpec)
+        }
+    }
+
+    @JavascriptInterface
+    fun popupZoomWeb(url: String) {
+        (context as Activity).runOnUiThread {
+            val intent = Intent(context, ZoomWebActivity::class.java)
+            intent.putExtra("url", url)
+            (context as Activity).startActivity(intent)
         }
     }
 }

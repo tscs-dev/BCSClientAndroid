@@ -16,30 +16,26 @@
 package tk.zbx1425.bvecontentservice.ui.activity
 
 import android.content.ActivityNotFoundException
-import android.content.Context
 import android.content.DialogInterface
 import android.content.Intent
 import android.graphics.Color
-import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.view.Window
 import android.widget.*
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import tk.zbx1425.bvecontentservice.BuildConfig
-import tk.zbx1425.bvecontentservice.MainActivity
-import tk.zbx1425.bvecontentservice.R
+import com.azhon.appupdate.listener.OnButtonClickListener
+import tk.zbx1425.bvecontentservice.*
 import tk.zbx1425.bvecontentservice.api.MetadataManager
 import tk.zbx1425.bvecontentservice.api.Version
-import tk.zbx1425.bvecontentservice.getPreference
 import tk.zbx1425.bvecontentservice.io.PackListManager
 import tk.zbx1425.bvecontentservice.io.hThread
 import tk.zbx1425.bvecontentservice.io.log.Log
 import tk.zbx1425.bvecontentservice.io.network.PackDownloadManager
+import tk.zbx1425.bvecontentservice.io.network.UGCManager
+import tk.zbx1425.bvecontentservice.io.network.telemetry.StartupTelemetryEvent
 import java.util.*
 import kotlin.system.exitProcess
 
@@ -64,7 +60,7 @@ class LoaderActivity : AppCompatActivity() {
         if (getPreference("showLoadLog", false)) {
             setContentView(R.layout.activity_loader)
         } else {
-            requestWindowFeature(Window.FEATURE_NO_TITLE)
+            // supportRequestWindowFeature(Window.FEATURE_NO_TITLE)
             setContentView(R.layout.activity_loader_production)
             supportActionBar?.hide()
         }
@@ -84,6 +80,7 @@ class LoaderActivity : AppCompatActivity() {
             startActivity(intent)
         }
         val fetchThread = hThread {
+            Log.i("BCSFetch", "Fetch started")
             if (!getPreference("useIndexServer", true)) {
                 val sourceServers =
                     getPreference("sourceServers", resources.getString(R.string.default_src))
@@ -92,16 +89,21 @@ class LoaderActivity : AppCompatActivity() {
                     runOnUiThread { progress(message) }
                 }
             } else {
-                val indexServers = getPreference(
+                /*val indexServers = getPreference(
                     "indexServers", resources.getString(R.string.default_index)
-                ).split("\n")
+                ).split("\n")*/
+                val indexServers = resources.getString(R.string.default_index).split("\n")
                 MetadataManager.fetchMetadata(indexServers) { message ->
                     runOnUiThread { progress(message) }
                 }
             }
-            runOnUiThread { progress("Populating PackListManager...") }
-            val updateCnt = PackListManager.populate()
+            runOnUiThread { progress("Fetching popularity sequence...") }
+            UGCManager.fetchPopSequence()
+            Log.i("BCSFetch", "Fetch finished")
+            StartupTelemetryEvent().send()
             runOnUiThread {
+                progress("Populating PackListManager...")
+                val updateCnt = PackListManager.populate()
                 progress("Pack List is ready. Thank you!")
                 progressBar.visibility = View.GONE
                 val dlgAlert = AlertDialog.Builder(this)
@@ -119,50 +121,41 @@ class LoaderActivity : AppCompatActivity() {
                     continueButton.visibility = View.VISIBLE
                     stepLog.visibility = View.VISIBLE
                 }
+                com.azhon.appupdate.util.ApkUtil.deleteOldApk(this,
+                    "${externalCacheDir?.path}/HmmsimRoutesUpdate.apk")
                 if (MetadataManager.updateMetadata != null && MetadataManager.updateMetadata!!.Version > Version(BuildConfig.VERSION_NAME)) {
-                    dlgAlert.setMessage(
-                        String.format(
-                            resources.getString(R.string.info_update_app),
-                            MetadataManager.updateMetadata!!.Version.get(), MetadataManager.updateMetadata!!.Description
-                        )
-                    )
-                    dlgAlert.setCancelable(false)
-                    dlgAlert.setPositiveButton(android.R.string.yes) { _: DialogInterface, _: Int ->
-                        adapterData.add("")
-                        adapterData.add(resources.getString(R.string.info_update_start))
-                        currentStep.text = resources.getString(R.string.info_update_start)
-                        progressBar.visibility = View.VISIBLE
-                        adapter.notifyDataSetChanged()
-                        PackDownloadManager.startSelfUpdateDownload(MetadataManager.updateMetadata!!.File) {
-                            runOnUiThread {
-                                adapterData.add(it)
-                                currentStep.text = it
-                                adapter.notifyDataSetChanged()
-                                continueButton.visibility = View.VISIBLE
-                                progressBar.visibility = View.GONE
-                                stepLog.visibility = View.VISIBLE
+                    val updateMeta = MetadataManager.updateMetadata!!
+                    val manager = com.azhon.appupdate.manager.DownloadManager.Builder(this).run {
+                        apkUrl(updateMeta.File)
+                        apkName("HmmsimRoutesUpdate.apk")
+                        smallIcon(R.mipmap.ic_launcher)
+                        apkVersionName(updateMeta.Version.get())
+                        apkVersionCode(Int.MAX_VALUE)
+                        apkDescription(updateMeta.Description)
+                        dialogButtonTextColor(Color.WHITE)
+                        forcedUpgrade(updateMeta.Force)
+                        onButtonClickListener(object : OnButtonClickListener {
+                            override fun onButtonClick(id: Int) {
+                                if (id == OnButtonClickListener.CANCEL) {
+                                    if (updateMeta.Force) {
+                                        exitProcess(0)
+                                    } else if (errorCount == 0) {
+                                        callMainActivity()
+                                    }
+                                } else if (id == OnButtonClickListener.UPDATE) {
+                                    adapterData.add("")
+                                    adapterData.add(resources.getString(R.string.info_update_start))
+                                    currentStep.text = resources.getString(R.string.info_update_start)
+                                    progressBar.visibility = View.VISIBLE
+                                    adapter.notifyDataSetChanged()
+                                    continueButton.visibility = View.GONE
+                                }
                             }
-                        }
-                        continueButton.visibility = View.GONE
-                    }
-                    dlgAlert.setNeutralButton(R.string.info_update_manual) { _: DialogInterface, _: Int ->
-                        try {
-                            val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse(MetadataManager.updateMetadata!!.File))
-                            startActivity(browserIntent)
-                            finishAffinity()
-                        } catch (e: ActivityNotFoundException) {
-                            Toast.makeText(this, R.string.info_no_browser, Toast.LENGTH_LONG).show()
-                        }
-                    }
-                    dlgAlert.setNegativeButton(android.R.string.no) { _: DialogInterface, _: Int ->
-                        if (MetadataManager.updateMetadata?.Force == true) {
-                            exitProcess(0)
-                        } else if (errorCount == 0) {
-                            callMainActivity()
-                        }
+                        })
+                        build()
                     }
                     if (!isFinishing) {
-                        dlgAlert.create().show()
+                        manager.download()
                     }
                 } else if (updateCnt > 0) {
                     dlgAlert.setMessage(String.format(resources.getString(R.string.info_update_pack), updateCnt))
@@ -214,6 +207,7 @@ class LoaderActivity : AppCompatActivity() {
         }
         intent.flags = Intent.FLAG_ACTIVITY_CLEAR_TOP
         startActivity(intent)
+        finish()
     }
 
     fun progress(message: String) {
@@ -224,27 +218,8 @@ class LoaderActivity : AppCompatActivity() {
             errorList.add(message)
             Log.e("BCSFetch", message)
         } else {
-            Log.i("BCSFetch", message)
+            Log.d("BCSFetch", message)
         }
         adapter.notifyDataSetChanged()
-    }
-
-    private fun isInternetAvailable(context: Context): Boolean {
-        var result = false
-        val connectivityManager =
-            context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            val networkCapabilities = connectivityManager.activeNetwork ?: return false
-            val actNw =
-                connectivityManager.getNetworkCapabilities(networkCapabilities) ?: return false
-            result = actNw.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
-        } else {
-            connectivityManager.run {
-                connectivityManager.activeNetworkInfo?.run {
-                    result = type != ConnectivityManager.TYPE_DUMMY
-                }
-            }
-        }
-        return result
     }
 }

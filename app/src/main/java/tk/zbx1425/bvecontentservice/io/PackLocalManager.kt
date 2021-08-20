@@ -15,7 +15,10 @@
 
 package tk.zbx1425.bvecontentservice.io
 
-import android.os.Environment
+import android.annotation.SuppressLint
+import android.os.*
+import android.widget.Toast
+import org.apache.commons.io.FileUtils
 import tk.zbx1425.bvecontentservice.ApplicationContext
 import tk.zbx1425.bvecontentservice.api.model.PackageMetadata
 import tk.zbx1425.bvecontentservice.io.log.Log
@@ -25,6 +28,7 @@ import java.io.IOException
 import java.io.RandomAccessFile
 import java.util.*
 
+
 object PackLocalManager {
     val BCS_DELIMITER = 0x202C.toChar()
     val BCS_MAGIC_CHAR = arrayOf(
@@ -33,13 +37,82 @@ object PackLocalManager {
     )
     val BCS_MAGIC_TAIL = byteArrayOf(0x11, 0x45, 0x14, 0x19, 0x19, 0x81.toByte(), 0x00, 0x00)
     val BCS_SUFFIX = "." + encodeInvisibleString("bcs")
-    val hmmDir = File(Environment.getExternalStorageDirectory(), "Hmmsim")
+    val BCS_CHANGETRAIN_SUFFIX = "." + encodeInvisibleString("bct")
     val appDir = File(Environment.getExternalStorageDirectory(), "bveContentService")
+
+    var _hmmDir: File? = null
+    val hmmDir: File
+        @SuppressLint("SdCardPath")
+        get() {
+            if (_hmmDir != null) {
+                return _hmmDir!!
+            } else {
+                if (checkDirUsability(File("/mnt/sdcard/Hmmsim"))) {
+                    _hmmDir = File("/mnt/sdcard/Hmmsim")
+                } else if (checkDirUsability(File("/storage/emulated/0/Hmmsim"))) {
+                    _hmmDir = File("/storage/emulated/0/Hmmsim")
+                } else if (checkDirUsability(File(Environment.getExternalStorageDirectory(), "Hmmsim"))) {
+                    _hmmDir = File(Environment.getExternalStorageDirectory(), "Hmmsim")
+                }
+                if (_hmmDir == null) {
+                    Handler(Looper.getMainLooper()).post {
+                        Toast.makeText(ApplicationContext.context, "Unable to find Hmmsim folder!!!", Toast.LENGTH_LONG).show()
+                    }
+                    Log.e(PackDownloadManager.LOGCAT_TAG, "Unable to find Hmmsim folder")
+                    _hmmDir = File(Environment.getExternalStorageDirectory(), "Hmmsim")
+                }
+
+                try {
+                    if (!_hmmDir!!.exists()) _hmmDir!!.mkdirs()
+                    val noMediaHint = File(_hmmDir, ".nomedia")
+                    if (!noMediaHint.exists()) noMediaHint.createNewFile()
+                } catch (ex: Exception) {
+                    Log.i(PackDownloadManager.LOGCAT_TAG, "HmmDir $_hmmDir exception when checking usability: $ex")
+                }
+
+                val hotFix1 = File(_hmmDir, getLocalFileByMetadata(PackDownloadManager.MAGIC_UPDATE).name)
+                if (hotFix1.exists()) hotFix1.delete()
+
+                return _hmmDir!!
+            }
+        }
+
+    @SuppressLint("SdCardPath")
+    private fun checkDirUsability(dir: File): Boolean {
+        try {
+            if (!dir.exists()) dir.mkdirs()
+            val testContent = UUID.randomUUID().toString()
+            val testFile = File(dir, "bcsDirTest.tmp")
+            FileUtils.writeStringToFile(testFile, testContent)
+            val supposedFile = File("/mnt/sdcard/Hmmsim/bcsDirTest.tmp")
+            if (!supposedFile.exists()) {
+                Log.i(PackDownloadManager.LOGCAT_TAG, "HmmDir $dir supposedFile does not exist")
+                testFile.delete()
+                return false
+            }
+            if (FileUtils.readFileToString(supposedFile).toString() != testContent) {
+                Log.i(PackDownloadManager.LOGCAT_TAG, "HmmDir $dir supposedFile wrong content")
+                testFile.delete()
+                return false
+            }
+            Log.i(PackDownloadManager.LOGCAT_TAG, "HmmDir $dir OK")
+            testFile.delete()
+            return true
+        } catch (ex: Exception) {
+            Log.i(PackDownloadManager.LOGCAT_TAG, "HmmDir $dir exception when checking usability: $ex")
+            return false
+        }
+    }
+
+    fun stripExtension(str: String): String { // Handle null case specially.
+        val pos = str.lastIndexOf(".")
+        return if (pos == -1) str else str.substring(0, pos)
+    }
 
     fun encodeInvisibleString(src: String): String {
         val builder = StringBuilder()
         for (c in src.toCharArray()) {
-            var str = String.format("%02d", Integer.parseInt(Integer.toString(c.toInt(), 8)))
+            var str = String.format("%02d", Integer.parseInt(Integer.toString(c.code, 8)))
             for (i in BCS_MAGIC_CHAR.indices) {
                 str = str.replace((0x30 + i).toChar(), BCS_MAGIC_CHAR[i])
             }
@@ -63,27 +136,39 @@ object PackLocalManager {
         return String(chars)
     }
 
-    fun isInstalled(metadata: PackageMetadata): Boolean {
+    fun hasLocalFile(metadata: PackageMetadata): Boolean {
         ensureHmmsimDir()
-        val packFile = getLocalPackFile(metadata)
+        if (metadata.IsLocalNotIndexed) return true
+        val packFile = getLocalFileByMetadata(metadata)
         return packFile.exists()
     }
 
-    fun getLocalPackFile(metadata: PackageMetadata): File {
-        return getLocalPackFile(metadata.VSID)
+    fun getLocalFileByMetadata(metadata: PackageMetadata): File {
+        return if (metadata.IsLocalNotIndexed) {
+            File(hmmDir, metadata.File_REL)
+        } else {
+            getLocalFileByVSID(metadata.VSID)
+        }
     }
 
-    fun convertVSID(VSID: String): String {
+    fun getFileNameFromVSID(VSID: String): String {
         val tokens = VSID.reversed().split('_', limit = 2)
         return encodeInvisibleString(tokens[0].reversed()) + BCS_DELIMITER + tokens[1].reversed()
     }
 
-    fun getLocalPackFile(VSID: String): File {
-        return File(hmmDir, BCS_SUFFIX + BCS_DELIMITER + convertVSID(VSID) + BCS_DELIMITER + ".zip")
+    fun getLocalFileByVSID(VSID: String): File {
+        return File(hmmDir, BCS_SUFFIX + BCS_DELIMITER + getFileNameFromVSID(VSID) + BCS_DELIMITER + ".zip")
+    }
+
+    fun getLocalFileForChangeTrain(routeMetadata: PackageMetadata, selectedTrains: Collection<String>): File {
+        return File(
+            hmmDir, BCS_CHANGETRAIN_SUFFIX + BCS_DELIMITER + routeMetadata.ID
+                    + "$BCS_DELIMITER  (" + selectedTrains.joinToString(", ") + ")$BCS_DELIMITER.zip"
+        )
     }
 
     fun getLocalTempFile(VSID: String): File {
-        return File(appDir, BCS_SUFFIX + BCS_DELIMITER + convertVSID(VSID) + BCS_DELIMITER + ".tmp")
+        return File(appDir, BCS_SUFFIX + BCS_DELIMITER + getFileNameFromVSID(VSID) + BCS_DELIMITER + ".tmp")
     }
 
     fun getUpdateTempFile(): File {
@@ -103,50 +188,53 @@ object PackLocalManager {
         }
     }
 
-    fun removeLocalPack(RelPath: String) {
-        val file = File(hmmDir, RelPath)
-        file.delete()
-        val parts = file.nameWithoutExtension.split(BCS_DELIMITER)
-        if (parts.count() > 3) {
-            //PackIndexManager.onPackUninstalled(parts[2]+"_"+ decodeInvisibleString(parts[1]))
+    fun removeLocalPack(metadata: PackageMetadata): Boolean {
+        ensureHmmsimDir()
+        val packFile = getLocalFileByMetadata(metadata)
+        if (packFile.exists()) packFile.delete()
+        return packFile.exists()
+    }
+
+    fun getLocalPackByID(ID: String): File? {
+        for (file in getAllLocalPacks()) {
+            val nameWithoutExtension = stripExtension(file.name)
+            val parts = nameWithoutExtension.split(BCS_DELIMITER)
+            if (nameWithoutExtension == ID || (parts.count() > 3 && parts[2] == ID)) {
+                Log.d("BCSLocalMan", file.absolutePath)
+                return file
+            }
         }
+        return null
     }
 
     fun removeLocalPacks(ID: String) {
-        for (file in getLocalPacks()) {
-            val parts = file.nameWithoutExtension.split(BCS_DELIMITER)
-            if (parts.count() > 3 && parts[2] == ID) {
+        Log.i("BCSLocalMan", "Removing packs with ID $ID")
+        for (file in getAllLocalPacks()) {
+            val nameWithoutExtension = stripExtension(file.name)
+            val parts = nameWithoutExtension.split(BCS_DELIMITER)
+            if (nameWithoutExtension == ID || (parts.count() > 3 && parts[2] == ID)) {
+                Log.i("BCSLocalMan", file.absolutePath)
                 file.delete()
                 //PackIndexManager.onPackUninstalled(parts[2]+"_"+decodeInvisibleString(parts[1]))
             }
         }
     }
 
-    fun getLocalPacks(): Array<File> {
+    fun getAllLocalPacks(): Array<File> {
         return hmmDir.listFiles { file: File ->
             file.isFile &&
-                    file.name.toLowerCase(Locale.US).endsWith(".zip") &&
-                    file.name.toLowerCase(Locale.US).startsWith(BCS_SUFFIX)
+                    file.name.lowercase(Locale.US).endsWith(".zip")
         } ?: arrayOf()
     }
 
     fun trimEncryptedName(src: String): String {
-        return src.filterNot { it in BCS_MAGIC_CHAR || it == '.' || it == BCS_DELIMITER }
+        if (src.isEmpty()) return src
+        val srcNoFirstDot = if (src[0] == '.') src.substring(1) else src
+        return srcNoFirstDot.filterNot { it in BCS_MAGIC_CHAR || it == BCS_DELIMITER }
     }
 
     fun ensureHmmsimDir() {
-        if (!hmmDir.exists()) {
-            Log.i(PackDownloadManager.LOGCAT_TAG, "Hmmdir not there. Creating...")
-            if (!hmmDir.mkdirs()) {
-                throw IOException("Unable create Hmmsim folder")
-            }
-        }
-        val noMediaHint = File(hmmDir, ".nomedia")
-        if (!noMediaHint.exists()) noMediaHint.createNewFile()
 
-        val hotFix1 = File(hmmDir, getLocalPackFile(PackDownloadManager.MAGIC_UPDATE).name)
-        if (hotFix1.exists()) hotFix1.delete()
-        //deleteUnqualifiedFile()
     }
 
     fun ensureAppDir() {
@@ -182,6 +270,33 @@ object PackLocalManager {
                 }
             }
         }
-        PackListManager.populate()
+    }
+
+    fun getTotalStorageSize(): Long {
+        return if (Environment.getExternalStorageState() == Environment.MEDIA_MOUNTED) {
+            val path = Environment.getExternalStorageDirectory()
+            val stat = StatFs(path.path)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR2) {
+                stat.blockSizeLong * stat.blockCountLong
+            } else {
+                stat.blockSize.toLong() * stat.blockCount.toLong()
+            }
+        } else {
+            0
+        }
+    }
+
+    fun getAvailStorageSize(): Long {
+        return if (Environment.getExternalStorageState() == Environment.MEDIA_MOUNTED) {
+            val path = Environment.getExternalStorageDirectory()
+            val stat = StatFs(path.path)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR2) {
+                stat.blockSizeLong * stat.availableBlocksLong
+            } else {
+                stat.blockSize.toLong() * stat.availableBlocks.toLong()
+            }
+        } else {
+            0
+        }
     }
 }

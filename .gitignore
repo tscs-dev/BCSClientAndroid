@@ -1,5 +1,7 @@
 *.iml
 .gradle
+/.git*/
+/*.jar
 /local.properties
 .idea
 .DS_Store
@@ -7,3 +9,5 @@
 /captures
 .externalNativeBuild
 .cxx
+app/debug/
+app/release/

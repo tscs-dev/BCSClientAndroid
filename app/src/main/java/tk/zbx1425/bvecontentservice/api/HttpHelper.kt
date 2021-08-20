@@ -17,34 +17,44 @@ package tk.zbx1425.bvecontentservice.api
 
 import Identification
 import android.webkit.WebSettings
-import android.webkit.WebView
 import okhttp3.*
 import org.json.JSONArray
 import org.json.JSONObject
 import tk.zbx1425.bvecontentservice.ApplicationContext
+import tk.zbx1425.bvecontentservice.BuildConfig
 import tk.zbx1425.bvecontentservice.api.model.SourceMetadata
 import tk.zbx1425.bvecontentservice.getPreference
 import tk.zbx1425.bvecontentservice.io.log.Log
 import tk.zbx1425.bvecontentservice.replace
 import java.io.InputStream
+import java.security.SecureRandom
+import java.security.cert.X509Certificate
+import javax.net.ssl.HostnameVerifier
+import javax.net.ssl.SSLContext
+import javax.net.ssl.TrustManager
+import javax.net.ssl.X509TrustManager
 
 object HttpHelper {
-    val client = OkHttpClient()
+    val client: OkHttpClient = OkHttpClient.Builder().ignoreAllSSLErrors().build()
     val cachedResponse = SimpleStringMap()
-    private val requestInterceptMap: Map<String, String> = mapOf(
+
+    /* private val requestInterceptMap: Map<String, String> = mapOf(
         //NICELY DONE!
         "ajax.googleapis.com/ajax/libs/jquery" to "cdn.staticfile.org/jquery",
         "maxcdn.bootstrapcdn.com/bootstrap" to "cdn.staticfile.org/twitter-bootstrap",
         "translate.google.com" to "127.0.0.1",
         "platform.twitter.com" to "127.0.0.1"
-    )
-    const val REFERER = "https://anti-hotlink.zbx1425.tk"
-    val deviceUA = if (android.os.Build.VERSION.SDK_INT < 19) {
-        WebView(ApplicationContext.context).settings.userAgentString
+    ) */
+    private val requestInterceptMap: Map<String, String> = emptyMap()
+    const val REFERER = "https://anti-hotlink.zbx1425.cn"
+    val uaPrefix = "HmmsimRoutes/" + BuildConfig.VERSION_NAME + " (X-BCS-UUID=" + Identification.deviceID + ";) "
+    val deviceUA = (uaPrefix + if (android.os.Build.VERSION.SDK_INT < 19) {
+        val systemInfo = System.getProperty("http.agent")
+        "Mozilla/5.0 ($systemInfo) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/33.0.0.0 Mobile Safari/537.36"
     } else {
         WebSettings.getDefaultUserAgent(ApplicationContext.context)
-    } ?: "Mozilla/5.0 (Linux; Android 4.4.4; SAMSUNG-SM-N900A Build/tt) " +
-    "AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/33.0.0.0 Mobile Safari/537.36"
+    }) ?: ("Mozilla/5.0 (Linux; Android 4.4.4; SAMSUNG-SM-N900A Build/tt) " +
+            "AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/33.0.0.0 Mobile Safari/537.36")
 
     fun fetchApiArray(source: SourceMetadata, sub: String): JSONArray? {
         return JSONArray(fetchApiString(source, sub) ?: return null)
@@ -55,12 +65,12 @@ object HttpHelper {
     }
 
     fun fetchApiString(source: SourceMetadata, sub: String): String? {
-        val url = if (ManagerConfig.reverseProxy && source.APIRProxy != "") {
-                //Log.i("BCSHttpHelper", "Built request with RPROXY "+source.APIRProxy)
-            source.APIRProxy.trim() + sub
-            } else {
+        val url = //if (ManagerConfig.reverseProxy && source.APIRProxy != "") {
+        //Log.i("BCSHttpHelper", "Built request with RPROXY "+source.APIRProxy)
+        //source.APIRProxy.trim() + sub
+            //} else {
             source.APIURL.trim() + sub
-            }
+        //}
         return fetchString(source, url)
     }
 
@@ -81,26 +91,26 @@ object HttpHelper {
             Log.i("BCSNetwork", "Requested " + url)
         }
         val request = getBasicBuilder(url).build()
-        val response = getSourceClient(source).newCall(request).execute()
-        return response.body()?.string() ?: return null
+        getSourceClient(source).newCall(request).execute().use {
+            return it.body?.string() ?: return null
+        }
     }
 
     fun fetchString(url: String): String? {
         if (cachedResponse[url] != null) return cachedResponse[url]
         Log.i("BCSNetwork", "Requested " + url)
         val request = getBasicBuilder(url).build()
-        val response = client.newCall(request).execute()
-        return response.body()?.string() ?: return null
+        client.newCall(request).execute().use {
+            return it.body?.string() ?: return null
+        }
     }
 
-    fun openStream(source: SourceMetadata?, url: String): InputStream? {
+    fun openResponse(source: SourceMetadata?, url: String): Response {
         val request: Request = getBasicBuilder(url).build()
         return if (source != null) {
-            getSourceClient(source).newCall(request).execute().body()
-                ?.byteStream()
+            getSourceClient(source).newCall(request).execute()
         } else {
-            client.newCall(request).execute().body()
-                ?.byteStream()
+            client.newCall(request).execute()
         }
     }
 
@@ -115,6 +125,7 @@ object HttpHelper {
             .header("Referer", REFERER)
             .header("X-BCS-UUID", Identification.deviceID)
             .header("X-BCS-CHECKSUM", Identification.getDateChecksum())
+            .header("X-BCS-VERSION", BuildConfig.VERSION_NAME)
     }
 
     fun shouldInterceptRequest(url: String): Boolean {
@@ -125,14 +136,32 @@ object HttpHelper {
 
     fun getSourceClient(source: SourceMetadata): OkHttpClient {
         return when (source.APIType) {
-            "httpSimple" -> OkHttpClient()
+            "httpSimple" -> client
             "httpBasicAuth" -> OkHttpClient.Builder()
+                .ignoreAllSSLErrors()
                 .authenticator { route: Route?, response: Response ->
                     val credential: String = Credentials.basic(source.Username, source.Password)
-                    response.request().newBuilder()
+                    response.request.newBuilder()
                         .header("Authorization", credential).build()
                 }.build()
             else -> throw IllegalArgumentException("Bad APIType! " + source.APIType)
         }
+    }
+
+    fun OkHttpClient.Builder.ignoreAllSSLErrors(): OkHttpClient.Builder {
+        val naiveTrustManager = object : X509TrustManager {
+            override fun getAcceptedIssuers(): Array<X509Certificate> = arrayOf()
+            override fun checkClientTrusted(certs: Array<X509Certificate>, authType: String) = Unit
+            override fun checkServerTrusted(certs: Array<X509Certificate>, authType: String) = Unit
+        }
+
+        val insecureSocketFactory = SSLContext.getInstance("TLSv1.2").apply {
+            val trustAllCerts = arrayOf<TrustManager>(naiveTrustManager)
+            init(null, trustAllCerts, SecureRandom())
+        }.socketFactory
+
+        sslSocketFactory(insecureSocketFactory, naiveTrustManager)
+        hostnameVerifier(HostnameVerifier { _, _ -> true })
+        return this
     }
 }
